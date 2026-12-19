@@ -1,0 +1,16 @@
+# "github-connection" in azure-pipelines.yml and the names of environments are literals there, because Azure DevOps
+# resolves them before it reads variables.
+variables:
+- name: applicationVersion
+  value: 0.1
+- name: image
+  value: ghcr.io/typhoon41/harness
+# The folder on the server with config/harness.json. The deployment writes docker-compose.yaml and .env into it.
+- name: deploymentFolder
+  value: /opt/harness
+- name: dotnetVersion
+  value: 11.0.x
+- name: nodeVersion
+  value: 26.x
+- name: aspireVersion
+  value: 17.0.2

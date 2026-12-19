@@ -1,0 +1,79 @@
+jobs:
+- job: Build
+  displayName: Build
+  variables:
+    candidate: harness:$(Build.BuildId)
+    standIn: harness-stand-in:$(Build.BuildId)
+  steps:
+  - template: release/templates/steps/checkout.yml@toolkit
+
+  - template: release/templates/steps/resolve-release-plan.yml@toolkit
+    parameters:
+      pipelineVersion: $(Build.BuildNumber)
+      publishPlan: true
+
+  # Public repositories are read anonymously, so a pull request never meets a token.
+  - template: release/templates/steps/validate-pull-request.yml@toolkit
+    parameters:
+      enforce: true
+      githubToken: ''
+
+  - task: UseDotNet@2
+    displayName: Set .NET version
+    inputs:
+      version: $(dotnetVersion)
+
+  - task: UseNode@1
+    displayName: Set Node version
+    inputs:
+      version: $(nodeVersion)
+
+  - script: npm ci && npm run lint:ci && npm run test && npm run build
+    displayName: Check the status page
+    workingDirectory: GMForce.AI.Harness.App
+
+  - script: |
+      set -e
+      dotnet restore GMForce.AI.Harness.Ci.slnf --locked-mode
+      dotnet build GMForce.AI.Harness.Ci.slnf --no-restore --configuration Release
+      dotnet test GMForce.AI.Harness.Tests --no-build --configuration Release --logger trx
+    displayName: Build and test the service
+
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '**/*.trx'
+
+  - script: |
+      set -e
+      curl --fail --silent --show-error --location https://aspire.dev/install.sh | bash -s -- --version "$(aspireVersion)"
+      PATH="$HOME/.aspire/bin:$PATH" bash Deployment/scripts/generate-compose.sh --check
+    displayName: Check that docker-compose.yaml matches the Aspire host
+
+  - script: |
+      set -e
+      docker build --file Deployment/Dockerfile --tag "$(candidate)" .
+      docker build --file GMForce.AI.Harness.StandIn/Dockerfile --tag "$(standIn)" .
+      bash Deployment/scripts/test-container.sh "$(candidate)" "$(standIn)"
+    displayName: Build the image and run it against stand-ins
+
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - task: Docker@2
+      displayName: Sign in to the registry
+      inputs:
+        command: login
+        containerRegistry: registry-connection
+
+    - script: |
+        set -e
+        docker tag "$(candidate)" "$(image):$(Build.BuildNumber)"
+        docker push "$(image):$(Build.BuildNumber)"
+        mkdir --parents "$(Build.ArtifactStagingDirectory)/deployment"
+        cp Deployment/docker-compose.yaml Deployment/scripts/deploy.sh "$(Build.ArtifactStagingDirectory)/deployment"
+      displayName: Publish the image
+
+    - publish: $(Build.ArtifactStagingDirectory)/deployment
+      artifact: deployment
+      displayName: Publish the deployment files

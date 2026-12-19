@@ -1,0 +1,7 @@
+{
+  "extends": "@typhoon41/stylelint-config",
+  "rules": {
+    "scss/declaration-nested-properties": "never",
+    "unit-allowed-list": ["px", "%", "em", "rem", "ms", "s"]
+  }
+}

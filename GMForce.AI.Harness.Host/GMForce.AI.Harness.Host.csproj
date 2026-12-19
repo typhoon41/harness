@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Building this project needs the Aspire CLI, because Aspire runs from its bundle. The pipeline builds GMForce.AI.Harness.Ci.slnf, which leaves it out. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<UserSecretsId>harness-host</UserSecretsId>
+		<AspireUseCliBundle>true</AspireUseCliBundle>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Aspire.Hosting.AppHost" />
+		<PackageReference Include="Aspire.Hosting.Docker" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "solution": {
+    "path": "GMForce.AI.Harness.slnx",
+    "projects": [
+      "GMForce.AI.Harness.Api\\GMForce.AI.Harness.Api.csproj",
+      "GMForce.AI.Harness.Domain\\GMForce.AI.Harness.Domain.csproj",
+      "GMForce.AI.Harness.Infrastructure\\GMForce.AI.Harness.Infrastructure.csproj",
+      "GMForce.AI.Harness.Services\\GMForce.AI.Harness.Services.csproj",
+      "GMForce.AI.Harness.StandIn\\GMForce.AI.Harness.StandIn.csproj",
+      "GMForce.AI.Harness.Tests\\GMForce.AI.Harness.Tests.csproj"
+    ]
+  }
+}

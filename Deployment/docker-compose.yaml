@@ -1,0 +1,58 @@
+services:
+  harness:
+    image: "${HARNESS_IMAGE}"
+    environment:
+      Harness__Claude__OAuthToken: "${CLAUDE_OAUTH_TOKEN}"
+      Harness__AzureBoards__Token: "${AZURE_DEVOPS_TOKEN}"
+      Harness__GitHub__Token: "${GITHUB_TOKEN}"
+    ports:
+      - "127.0.0.1:8080:8080"
+    expose:
+      - "8080"
+    volumes:
+      - type: "bind"
+        target: "/config"
+        source: "${HARNESS_CONFIG:-./config}"
+        read_only: true
+      - type: "volume"
+        target: "/data/harness"
+        source: "harness-data"
+        read_only: false
+      - type: "volume"
+        target: "/data/mirror"
+        source: "harness-mirror"
+        read_only: false
+      - type: "volume"
+        target: "/data/agent"
+        source: "harness-agent"
+        read_only: false
+      - type: "volume"
+        target: "/home/agent/.claude"
+        source: "harness-claude"
+        read_only: false
+    networks:
+      - "aspire"
+    restart: "unless-stopped"
+    deploy:
+      resources:
+        limits:
+          memory: "6g"
+    cap_add:
+      - "SETUID"
+      - "SETGID"
+    cap_drop:
+      - "ALL"
+    security_opt:
+      - "no-new-privileges:true"
+networks:
+  aspire:
+    driver: "bridge"
+volumes:
+  harness-data:
+    driver: "local"
+  harness-mirror:
+    driver: "local"
+  harness-agent:
+    driver: "local"
+  harness-claude:
+    driver: "local"

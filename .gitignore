@@ -1,0 +1,17 @@
+bin/
+obj/
+node_modules/
+dist/
+TestResults/
+.vs/
+.idea/
+*.user
+.env
+.env.*
+!.env.example
+config/harness.json
+data/
+logs/
+.claude/worktrees/
+.claude/settings.local.json
+.scratch/

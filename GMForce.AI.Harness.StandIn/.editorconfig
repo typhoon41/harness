@@ -1,0 +1,5 @@
+root = false
+
+# The service container creates these types.
+[*.cs]
+dotnet_diagnostic.CA1812.severity = none

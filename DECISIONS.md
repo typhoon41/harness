@@ -1,0 +1,41 @@
+# Decisions
+
+Behavior that looks odd or incomplete but is intended. Change it only with a new decision, never as a drive-by fix.
+
+## Tickets
+
+- **Only the flag starts work.** The query filters on the tag and every fetched ticket is checked again, because board
+  queries can lag. An empty flag setting stops the start, so it can never mean "take everything".
+- **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
+  missing, invalid or lists a gap never counts as ready.
+- **An edited ticket is checked again,** so Claude implements only text that was checked.
+- **Other ticket systems are a contract, not code.** `ITicketSource` is the seam; only Azure Boards is implemented.
+- **The harness opens normal pull requests and never merges.** Model reviews are planned, not missing.
+
+## Claude Code
+
+- **The local Claude is never used,** also not in development. The image has a pinned version and a `setup-token` token.
+- **Output is `stream-json`, not `json`.** Only the stream says when the usage limit resets, and it shows progress.
+- **A spent allowance pauses every run** until the reset and then resumes the same sessions. It uses no repair round.
+- **`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` is off.** It breaks `dontAsk` and the toolkit's skill gate, and Claude Code does
+  not pass its token to the commands it starts anyway.
+- **The skill gate fails open.** A hook that times out on a loaded machine lets the edit through. The guardrails before
+  the push do not depend on it. PowerShell's official Linux build is no remedy: it is 178 MB larger than the SDK's own and
+  started no faster under load (median 8.5 s against 8.4 s).
+
+## Isolation
+
+- **Two Linux users.** Only `harness` has the Azure DevOps and GitHub tokens; Claude and all project commands run as
+  `agent`. The container starts as root and uses `setpriv`, so it needs `SETUID` and `SETGID` and no other capability.
+- **Two clones.** The harness pushes from its own mirror and takes finished commits as a bundle, so git settings or hooks
+  written by generated code never run next to a token.
+- **Generated code could read the Claude token** from Claude Code's process, because both run as `agent`. Accepted: Claude
+  Code needs the token.
+- **The status page has no login,** so its port is published on `127.0.0.1` only.
+
+## Operations
+
+- **There is no test environment.** A second running harness would compete for the same tickets.
+- **Settings lists live only in `config/harness.json`.** .NET merges two lists entry by entry.
+- **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.
+- **HTTP retries are limited to safe methods,** so a comment or pull request is never created twice.

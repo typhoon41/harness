@@ -1,0 +1,59 @@
+@use 'scss-solutions/src/modules/position/absolute';
+@use 'variables';
+
+.skip-link {
+	@include absolute.unset-position(-100%, unset, unset, variables.$gap);
+	padding: variables.$small-gap;
+	background: variables.$surface;
+
+	&:focus {
+		top: variables.$small-gap;
+	}
+}
+
+.page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: variables.$gap;
+}
+
+.page-title {
+	margin: 0;
+	font-size: 1.5rem;
+}
+
+.summary {
+	flex: 1 1 auto;
+	margin: 0;
+	color: variables.$secondary-text;
+}
+
+.notice {
+	padding: variables.$gap;
+	border: variables.$line solid variables.$warning;
+	border-radius: variables.$radius;
+	color: variables.$warning;
+}
+
+.action {
+	min-width: variables.$target-size * 2;
+	min-height: variables.$target-size;
+	padding: 0 variables.$gap;
+	border: variables.$line solid variables.$border;
+	border-radius: variables.$radius;
+	background: variables.$surface;
+	color: variables.$accent;
+	font: inherit;
+	cursor: pointer;
+
+	&.selected {
+		border-color: variables.$accent;
+		font-weight: 600;
+	}
+
+	&:disabled {
+		color: variables.$secondary-text;
+		cursor: default;
+	}
+}

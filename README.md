@@ -1,1 +1,117 @@
-# harness
+# Harness
+
+Harness takes tickets flagged as `agent ready`, has a model check that they really are, implements them in parallel with
+Claude Code, and opens pull requests. It runs in one Linux container, in Docker Desktop and on a server alike.
+
+```
+flagged ticket -> readiness check -> own worktree and branch -> Claude implements and commits
+               -> checks and your verification commands -> push -> pull request -> comment on the ticket
+```
+
+A ticket that is not ready loses its flag and gets one comment with every missing detail. Flag it again once it is
+answered.
+
+## What it never does
+
+- It never touches a ticket without the flag. The flag is checked again before each step, so removing it stops the work.
+- It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
+  uncommitted files, or one of your verification commands. Claude gets a limited number of rounds to repair it.
+- It never works on text nobody checked: an edited ticket goes through the readiness check again.
+- It never merges. A person reviews every pull request.
+
+When the Claude allowance is spent, all runs wait for the reset and then continue their sessions, also after a restart.
+
+## Start on your machine
+
+You need Docker Desktop (running), the .NET 11 SDK, the [Aspire CLI](https://aspire.dev) 17, and Claude Code to create
+the token. The harness itself never uses your local Claude.
+
+1. Copy `config/harness.example.json` to `config/harness.json` (git ignores it) and fill in `AzureBoards:Url`,
+   `AzureBoards:Project` and `Repository:Url`. Add the commands that prove a change in your repository to
+   `SetupCommands` and `VerificationCommands`.
+2. Create the three tokens below.
+3. Run `aspire run`. The dashboard asks for the tokens and can keep them in .NET user secrets, outside the repository.
+4. Open <http://localhost:8080> and tag a ticket with `agent ready`.
+
+| Parameter | Token | Permissions |
+|---|---|---|
+| `claude-oauth-token` | `claude setup-token`, run in your own terminal | Your Claude subscription |
+| `azure-devops-token` | Azure DevOps personal access token | Work Items: read and write |
+| `github-token` | Fine-grained GitHub token for the one repository | Contents and Pull requests: read and write |
+
+Without Aspire, Docker alone is enough:
+
+```bash
+docker build --file Deployment/Dockerfile --tag harness .
+cp Deployment/.env.example Deployment/.env   # fill it in; git ignores it
+HARNESS_CONFIG="$PWD/config" docker compose --project-directory Deployment up --detach
+```
+
+## Settings
+
+`config/harness.json` holds everything that belongs to your project. `GMForce.AI.Harness.Api/appsettings.json` has the defaults, and
+an environment variable such as `Harness__MaximumParallelRuns` wins over both. A missing or wrong value stops the start
+and is named in the log. Values are never printed.
+
+| Setting | Meaning |
+|---|---|
+| `MaximumParallelRuns` | Tickets worked on at the same time |
+| `Models` | Model and effort for the readiness check and for the implementation |
+| `Claude:ReadinessTools`, `Claude:ImplementationTools` | What Claude may use besides commands that only read. Anything else is refused |
+| `Claude:RequiredPlugins` | Plugins that must be installed, or the harness does not start |
+| `AzureBoards:ReadyTag` | The flag |
+| `Repository:ProtectedPaths` | Files no ticket may change |
+| `Repository:CommitPattern` | What commit and pull request titles must match |
+| `UsagePause` | When to try again if Claude does not say when the allowance resets |
+| `Templates:ReplacementFolder` | A folder with your own versions of the files in `GMForce.AI.Harness.Api/Prompts` |
+
+Lists are only in `harness.json`, because .NET would merge two lists entry by entry.
+
+## Security
+
+- Two users share the container. The harness holds the Azure DevOps and GitHub tokens. Claude and your build commands run
+  as `agent`, which cannot read the harness's files or environment and cannot become another user.
+- The harness pushes from its own copy of the repository. Nothing the agent configures in git runs next to a token.
+- **The Claude token is different.** Claude Code needs it, and it runs as `agent`. Claude Code does not hand it to the
+  commands it starts, but a program run by the same user could still read it from Claude Code's process.
+- Generated code has network access, because builds download packages. Keep the container away from networks it does not
+  need.
+- Anybody who can flag a ticket can make Claude write code. Limit who can do that on your board.
+- The status page has no login. It is published on `127.0.0.1` only. On a server, use an SSH tunnel
+  (`ssh -L 8080:localhost:8080 server`) or a proxy that asks for a login.
+
+## Move to a server
+
+The server needs Docker with the compose plugin and an Azure Pipelines agent that may use Docker. The pipeline in
+`Deployment/azure-pipelines.yml` builds, tests, publishes the image and deploys it, and goes back to the previous version
+if the new one does not become healthy. Set it up once:
+
+1. Change the names in `Deployment/Variables/variables.yaml` to yours.
+2. Service connections: `github-connection` (GitHub) and `registry-connection` (Docker registry, allowed to push).
+3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `AzureDevOpsToken` and `GitHubToken`; variable group
+   `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
+4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
+   `application-release` with an exclusive lock. Create both before the first run on `main`, because Azure DevOps creates
+   missing ones without any approval.
+5. On the server, create the deployment folder, owned by the agent's user, with your `config/harness.json` in it. The
+   container reads that file as another user, so it must be readable for everybody; it contains no secrets. A private
+   image also needs `docker login` there.
+
+Do not run two harnesses on the same flag. Give your machine and the server different tags.
+
+## Other ticket systems and repositories
+
+Implement `ITicketSource` or `IPullRequestPublisher`, register it in an Autofac module of its own, and use that module in
+`HarnessHost` instead of `AzureBoardsModule` or `GitHubModule`.
+
+Projects with other build tools need them in the image: start your own Dockerfile with `FROM` this image.
+
+## Good to know
+
+- Azure DevOps usually sends no mail about changes made with your own account. Use a separate account for the token if you
+  want to be notified about returned tickets. The status page shows them as well.
+- A failed run keeps its worktree until you retry it on the status page.
+
+## License
+
+[Apache 2.0](LICENSE)

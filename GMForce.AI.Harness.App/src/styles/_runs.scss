@@ -1,0 +1,59 @@
+@use 'variables';
+
+%plain-text {
+	margin: 0;
+}
+
+.group-title {
+	margin: variables.$large-gap 0 variables.$small-gap;
+	font-size: 1.25rem;
+}
+
+.run-list {
+	display: flex;
+	flex-direction: column;
+	gap: variables.$gap;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.run {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: variables.$small-gap;
+	padding: variables.$gap;
+	border: variables.$line solid variables.$border;
+	border-radius: variables.$radius;
+	background: variables.$surface;
+}
+
+.run-title {
+	@extend %plain-text;
+	font-size: 1rem;
+}
+
+.run-status {
+	@extend %plain-text;
+	font-weight: 600;
+}
+
+.run-facts {
+	@extend %plain-text;
+	color: variables.$secondary-text;
+}
+
+.run-detail {
+	@extend %plain-text;
+	white-space: pre-line;
+}
+
+.missing-list {
+	margin: 0;
+	padding-left: variables.$gap;
+}
+
+.pull-request {
+	@extend %plain-text;
+}

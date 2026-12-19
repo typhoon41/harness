@@ -1,0 +1,8 @@
+{
+  "extraKnownMarketplaces": {
+    "toolkit": { "source": { "source": "github", "repo": "typhoon41/toolkit" }, "autoUpdate": true }
+  },
+  "enabledPlugins": {
+    "conventions@toolkit": true
+  }
+}

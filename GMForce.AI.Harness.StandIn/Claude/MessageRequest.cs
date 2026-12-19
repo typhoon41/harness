@@ -1,0 +1,43 @@
+﻿using System.Text.Json.Nodes;
+using GMForce.AI.Harness.StandIn.Scenario;
+
+namespace GMForce.AI.Harness.StandIn.Claude;
+
+/// <summary>A request to Claude's messages API, read for the assignment it belongs to and how far that one has come.</summary>
+internal sealed class MessageRequest
+{
+    private const string TicketMarker = "<ticket>";
+    private const string RepairMarker = "cannot be published yet";
+    private const string ReadinessMarker = "You decide whether a ticket";
+    private readonly JsonObject[] _messages;
+    private readonly int _assignment;
+
+    public MessageRequest(JsonNode body)
+    {
+        Model = body["model"]?.ToString() ?? "";
+        _messages = [.. body["messages"]?.AsArray().OfType<JsonObject>() ?? []];
+        _assignment = Array.FindLastIndex(_messages, message => IsFrom(message, "user") && TextOf(message).Contains(TicketMarker, StringComparison.Ordinal));
+        var text = _assignment < 0 ? "" : TextOf(_messages[_assignment]);
+        Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => text.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
+        IsReadiness = text.Contains(ReadinessMarker, StringComparison.Ordinal);
+        IsRepair = text.Contains(RepairMarker, StringComparison.Ordinal);
+    }
+
+    public string Model { get; }
+
+    public Rehearsal? Rehearsal { get; }
+
+    public bool IsReadiness { get; }
+
+    public bool IsRepair { get; }
+
+    public int Step => _messages.Skip(_assignment + 1).Count(message => IsFrom(message, "assistant"));
+
+    public bool Contains(string text) => _messages.Any(message => message.ToJsonString().Contains(text, StringComparison.Ordinal));
+
+    private static bool IsFrom(JsonObject message, string role) => message["role"]?.ToString() == role;
+
+    private static string TextOf(JsonObject message) => message["content"] is JsonArray blocks
+        ? string.Join('\n', blocks.Select(block => block?["text"]?.ToString()))
+        : message["content"]?.ToString() ?? "";
+}

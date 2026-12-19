@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Runs - Harness</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="main.css">
+    <script src="main.js" type="module"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to the runs</a>
+    <header class="page-header">
+        <h1 class="page-title">Harness</h1>
+        <p id="summary" class="summary" role="status">Loading the runs.</p>
+        <button id="updates" class="action" type="button" aria-pressed="false">Pause updates</button>
+    </header>
+    <main id="main-content" class="page-content" tabindex="-1">
+        <p id="notice" class="notice" role="alert" hidden></p>
+        <section class="run-group" aria-labelledby="attention-title" hidden>
+            <h2 id="attention-title" class="group-title">Needs you</h2>
+            <ul id="attention" class="run-list"></ul>
+        </section>
+        <section class="run-group" aria-labelledby="active-title" hidden>
+            <h2 id="active-title" class="group-title">In progress</h2>
+            <ul id="active" class="run-list"></ul>
+        </section>
+        <section class="run-group" aria-labelledby="finished-title" hidden>
+            <h2 id="finished-title" class="group-title">Finished</h2>
+            <ul id="finished" class="run-list"></ul>
+        </section>
+    </main>
+    <template id="run">
+        <li class="run">
+            <h3 class="run-title"><a class="ticket-link"></a></h3>
+            <p class="run-status"></p>
+            <p class="run-facts"></p>
+            <p class="run-detail" hidden></p>
+            <ul class="missing-list" hidden></ul>
+            <p class="pull-request" hidden><a class="pull-request-link">Pull request</a></p>
+            <button class="action retry" type="button" hidden>Retry</button>
+            <button class="action cancel" type="button" hidden>Stop</button>
+        </li>
+    </template>
+</body>
+</html>

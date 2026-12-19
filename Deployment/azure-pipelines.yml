@@ -1,0 +1,55 @@
+trigger:
+  batch: true
+  branches:
+    include:
+    - main
+
+pr:
+  branches:
+    include:
+    - main
+
+pool:
+  vmImage: ubuntu-latest
+
+# Every name that belongs to one installation is in this file.
+variables:
+- template: Variables/variables.yaml
+
+name: $(applicationVersion).$(Rev:r)
+
+# With the Exclusive lock on the application-release environment, two runs never release out of order.
+lockBehavior: sequential
+
+resources:
+  repositories:
+  - repository: toolkit
+    type: github
+    name: typhoon41/toolkit
+    endpoint: github-connection
+
+stages:
+- stage: Build
+  displayName: Build
+  jobs:
+  - template: Templates/build.yaml
+
+# There is no test environment: a second running harness would compete for the same tickets.
+# Production approval is an "Approvals and checks" rule on the Production environment in Azure DevOps.
+- stage: DeployToProduction
+  displayName: Deploy to Production
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - template: Templates/deploy.yaml
+  - deployment: Release
+    displayName: GitHub release
+    dependsOn: Production
+    environment: application-release
+    variables:
+    - group: release-secrets
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: release/templates/steps/release-application.yml@toolkit

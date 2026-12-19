@@ -1,0 +1,60 @@
+{
+  "Harness": {
+    "MaximumParallelRuns": 2,
+    "PollInterval": "00:01:00",
+    "Models": {
+      "Readiness": { "Model": "claude-sonnet-5-5", "Effort": "medium" },
+      "Implementation": { "Model": "claude-opus-5-5", "Effort": "high" }
+    },
+    "Claude": {
+      "RunTimeout": "01:00:00",
+      "MaximumRepairRounds": 2,
+      "Marketplaces": [ "typhoon41/toolkit" ],
+      "RequiredPlugins": [ "conventions@toolkit" ],
+      "ReadinessTools": [
+        "Read(./**)",
+        "Bash(git log *)"
+      ],
+      "ImplementationTools": [
+        "Read(./**)",
+        "Read(~/.claude/plugins/**)",
+        "Edit(./**)",
+        "Skill",
+        "Bash(git add *)",
+        "Bash(git commit *)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git mv *)",
+        "Bash(git restore *)",
+        "Bash(git rm *)",
+        "Bash(git show *)",
+        "Bash(git status *)",
+        "Bash(dotnet *)",
+        "Bash(npm *)",
+        "Bash(npx *)"
+      ]
+    },
+    "AzureBoards": {
+      "Url": "",
+      "Project": "",
+      "ReadyTag": "agent ready",
+      "IgnoredStates": [ "Resolved", "Closed", "Done", "Removed" ],
+      "TextFields": [
+        "System.Description",
+        "Microsoft.VSTS.Common.AcceptanceCriteria",
+        "Microsoft.VSTS.TCM.ReproSteps"
+      ]
+    },
+    "Repository": {
+      "Url": "",
+      "BaseBranch": "main",
+      "BranchPattern": "agent/{id}-{title}",
+      "AuthorName": "Harness",
+      "AuthorEmail": "harness@localhost",
+      "ForbiddenCommitTexts": [ "Co-Authored-By: Claude", "Generated with Claude", "noreply@anthropic.com" ],
+      "ProtectedPaths": [ ".claude/**", ".github/**" ],
+      "SetupCommands": [],
+      "VerificationCommands": []
+    }
+  }
+}

@@ -1,0 +1,22 @@
+jobs:
+- deployment: Production
+  displayName: Deploy to Production
+  environment:
+    name: Production
+    resourceType: virtualMachine
+  variables:
+  # ClaudeOAuthToken, AzureDevOpsToken and GitHubToken, all secret.
+  - group: Production
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - download: current
+          artifact: deployment
+        - script: bash "$(Pipeline.Workspace)/deployment/deploy.sh" "$(deploymentFolder)" "$(image):$(Build.BuildNumber)"
+          displayName: Start the new version, or go back to the previous one
+          # Secret variables reach a script only when they are named here.
+          env:
+            CLAUDE_OAUTH_TOKEN: $(ClaudeOAuthToken)
+            AZURE_DEVOPS_TOKEN: $(AzureDevOpsToken)
+            GITHUB_TOKEN: $(GitHubToken)

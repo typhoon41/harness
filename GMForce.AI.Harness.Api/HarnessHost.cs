@@ -1,0 +1,70 @@
+﻿using Autofac;
+using GMForce.AI.Harness.Api.Security;
+using GMForce.AI.Harness.Infrastructure.AzureBoards;
+using GMForce.AI.Harness.Infrastructure.Claude;
+using GMForce.AI.Harness.Infrastructure.Configuration;
+using GMForce.AI.Harness.Infrastructure.Git;
+using GMForce.AI.Harness.Infrastructure.GitHub;
+using GMForce.AI.Harness.Infrastructure.Persistence;
+using GMForce.AI.Harness.Infrastructure.Processes;
+using GMForce.AI.Harness.Services.Scheduling;
+using GMForce.Bricks.Initialization.Injection;
+using GMForce.Bricks.Initialization.Injection.Modules;
+using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Http.Resilience;
+
+namespace GMForce.AI.Harness.Api;
+
+internal static class HarnessHost
+{
+    private const string SettingsFileKey = "SettingsFile";
+    private const string DatabaseFile = "harness.db";
+
+    public static void ConfigureServices(WebApplicationBuilder builder)
+    {
+        if (builder.Configuration[SettingsFileKey] is { Length: > 0 } file)
+        {
+            // Environment variables are added again to keep winning over the file.
+            _ = builder.Configuration.AddJsonFile(file, optional: true).AddEnvironmentVariables();
+        }
+        var folder = builder.Configuration[$"{WorkplaceSettings.Section}:{nameof(WorkplaceSettings.PrivateFolder)}"] ?? "";
+        _ = builder.Services.AddDbContext<HarnessContext>(options => options.UseSqlite($"Data Source={Path.Combine(folder, DatabaseFile)}"));
+        _ = builder.Services.AddMvc([], []);
+        _ = builder.Services.AddHealthChecks();
+        _ = builder.Services.AddHostedService<Orchestrator>();
+        // Whoever publishes the service terminates HTTPS in front of it.
+        _ = builder.Services.PostConfigure<HttpsRedirectionOptions>(options => options.HttpsPort = null);
+        // A comment or pull request must not be posted twice because the first answer got lost.
+        _ = builder.Services.ConfigureAll<HttpStandardResilienceOptions>(options => options.Retry.DisableForUnsafeHttpMethods());
+    }
+
+    public static void ConfigureContainer(WebApplicationBuilder builder, ContainerBuilder container)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var settings = new SettingsReader(builder.Configuration);
+        _ = container.RegisterModule(new ServicesModule(settings));
+        _ = container.RegisterModule(new WorkspaceModule(settings));
+        _ = container.RegisterModule(new ClaudeModule(settings));
+        _ = container.RegisterModule(new AzureBoardsModule(settings));
+        _ = container.RegisterModule(new GitHubModule(settings));
+        _ = container.RegisterModule<PersistenceModule>();
+        _ = container.RegisterModule<FiltersModule>();
+        settings.Complete();
+    }
+
+    public static void ProtectPage(WebApplicationBuilder builder, WebApplication application)
+    {
+        _ = application.UseMiddleware<PageProtection>();
+        _ = application.UseDefaultFiles();
+        _ = application.UseStaticFiles();
+    }
+
+    public static void ConfigureApplication(WebApplicationBuilder builder, WebApplication application)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        _ = application.MapHealthChecks("/healthz");
+        using var scope = application.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<HarnessContext>().Database.Migrate();
+    }
+}

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="config/harness.example.json" />
+    <File Path="Deployment/Dockerfile" />
+    <File Path="Deployment/docker-compose.yaml" />
+  </Folder>
+  <Project Path="GMForce.AI.Harness.Api/GMForce.AI.Harness.Api.csproj" />
+  <Project Path="GMForce.AI.Harness.Domain/GMForce.AI.Harness.Domain.csproj" />
+  <Project Path="GMForce.AI.Harness.Host/GMForce.AI.Harness.Host.csproj" />
+  <Project Path="GMForce.AI.Harness.Infrastructure/GMForce.AI.Harness.Infrastructure.csproj" />
+  <Project Path="GMForce.AI.Harness.Services/GMForce.AI.Harness.Services.csproj" />
+  <Project Path="GMForce.AI.Harness.StandIn/GMForce.AI.Harness.StandIn.csproj" />
+  <Project Path="GMForce.AI.Harness.Tests/GMForce.AI.Harness.Tests.csproj" />
+</Solution>
