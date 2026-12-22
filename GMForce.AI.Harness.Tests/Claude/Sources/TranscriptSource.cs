@@ -1,7 +1,7 @@
 ﻿namespace GMForce.AI.Harness.Tests.Claude.Sources;
 
 /// <summary>Lines in the form Claude Code 2.1 prints them.</summary>
-public static class TranscriptSource
+internal static class TranscriptSource
 {
     private const string Rejected =
         """{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1893499200,"rateLimitType":"five_hour"}}""";

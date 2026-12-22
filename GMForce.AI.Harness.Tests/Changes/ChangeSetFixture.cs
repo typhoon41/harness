@@ -4,7 +4,7 @@ using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.Changes;
 
-public class ChangeSetFixture
+internal sealed class ChangeSetFixture
 {
     private static readonly ChangeRules Rules =
         new(SettingsValues.Example()["Harness:Repository:CommitPattern"] ?? "", ["written by"], [".github/**"]);

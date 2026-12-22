@@ -1,6 +1,6 @@
 ﻿namespace GMForce.AI.Harness.Tests.AzureBoards.Sources;
 
-public static class WorkItemSource
+internal static class WorkItemSource
 {
     public static IEnumerable<TestCaseData> Cases
     {

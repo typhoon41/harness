@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.Tests.Usage.Sources;
 
-public static class PauseSource
+internal static class PauseSource
 {
     public static DateTimeOffset Now => new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
 

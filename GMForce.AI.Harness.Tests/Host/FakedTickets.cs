@@ -1,40 +1,32 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+﻿using System.Collections.Concurrent;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-/// <summary>A board in memory. Like the real one it keeps one comment per key.</summary>
-public class PlayedTicketSource : ITicketSource
+internal static class FakedTickets
 {
-    private readonly Dictionary<string, Ticket> _tickets = [];
-
-    public Dictionary<string, string> Comments { get; } = [];
-
-    public bool IsBrokenForFlags { get; set; }
-
-    public void Put(Ticket ticket) => _tickets[ticket.Identity.Id] = ticket;
-
-    public bool IsFlagged(string ticketId) => _tickets[ticketId].IsFlagged;
-
-    /// <summary>Returns unflagged tickets too, so the tests prove that the harness checks the flag itself.</summary>
-    public Task<IReadOnlyList<Ticket>> Flagged(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Ticket>>([.. _tickets.Values]);
-
-    public Task<Ticket?> Find(string ticketId, CancellationToken cancellationToken) => Task.FromResult(_tickets.GetValueOrDefault(ticketId));
-
-    public Task Comment(string ticketId, string key, string markdown, CancellationToken cancellationToken)
+    /// <summary>Returns the board's unflagged tickets too, so the tests prove that the harness checks the flag itself.</summary>
+    public static ITicketSource On(ConcurrentDictionary<string, Ticket> board)
     {
-        Comments[$"{ticketId} {key}"] = markdown;
-        return Task.CompletedTask;
+        var result = A.Fake<ITicketSource>();
+        _ = A.CallTo(() => result.Flagged(A<CancellationToken>._)).ReturnsLazily(IReadOnlyList<Ticket> () => [.. board.Values]);
+        _ = A.CallTo(() => result.Find(A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((string ticketId, CancellationToken _) => board.GetValueOrDefault(ticketId));
+        _ = A.CallTo(() => result.RemoveFlag(A<string>._, A<CancellationToken>._))
+            .Invokes((string ticketId, CancellationToken _) => board[ticketId] = board[ticketId] with { IsFlagged = false });
+        return result;
     }
 
-    public Task RemoveFlag(string ticketId, CancellationToken cancellationToken)
-    {
-        if (IsBrokenForFlags)
-        {
-            throw new HttpRequestException("The board is unreachable.");
-        }
-        Put(_tickets[ticketId] with { IsFlagged = false });
-        return Task.CompletedTask;
-    }
+    public static void BreakFlagRemovalOnce(this ITicketSource tickets) =>
+        _ = A.CallTo(() => tickets.RemoveFlag(A<string>._, A<CancellationToken>._))
+            .ThrowsAsync(new HttpRequestException("The board is unreachable.")).Once();
+
+    /// <summary>The posted comments. Like the real board it keeps one per key, the latest.</summary>
+    public static string[] Comments(this ITicketSource tickets) =>
+    [
+        .. tickets.CallsTo(nameof(ITicketSource.Comment))
+            .GroupBy(call => (call.Arguments[0], call.Arguments[1]))
+            .Select(calls => $"{calls.Last().Arguments[2]}")
+    ];
 }

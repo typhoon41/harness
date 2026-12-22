@@ -1,4 +1,5 @@
-﻿using Autofac;
+﻿using System.Collections.Concurrent;
+using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
@@ -12,26 +13,29 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-/// <summary>The real services and a real SQLite database, between a played board, Claude, repository and pull request page.</summary>
-public sealed class RehearsedHarness : IAsyncDisposable
+/// <summary>The real services and a real SQLite database, between a faked board, Claude, repository and pull request page.</summary>
+internal sealed class RehearsedHarness : IAsyncDisposable
 {
-    private readonly string _folder;
+    private readonly DirectoryInfo _folder;
+    private readonly bool _ownsFolder;
     private readonly AutofacServiceProvider _services;
 
     public RehearsedHarness(params IEnumerable<KeyValuePair<string, string?>> settings)
-        : this(Directory.CreateTempSubdirectory("harness-").FullName, settings)
+        : this(Directory.CreateTempSubdirectory("harness-"), true, settings)
     {
     }
 
-    private RehearsedHarness(string folder, IEnumerable<KeyValuePair<string, string?>> settings)
+    private RehearsedHarness(DirectoryInfo folder, bool ownsFolder, IEnumerable<KeyValuePair<string, string?>> settings)
     {
         _folder = folder;
+        _ownsFolder = ownsFolder;
+        Tickets = FakedTickets.On(Board);
         var builder = new ContainerBuilder();
         builder.Populate(new ServiceCollection().AddLogging()
-            .AddDbContext<HarnessContext>(options => options.UseSqlite($"Data Source={Path.Combine(folder, "harness.db")};Pooling=False")));
+            .AddDbContext<HarnessContext>(options => options.UseSqlite($"Data Source={Path.Combine(folder.FullName, "harness.db")};Pooling=False")));
         _ = builder.RegisterModule(new ServicesModule(new SettingsReader(SettingsValues.Example(settings))));
         _ = builder.RegisterModule<PersistenceModule>();
-        _ = builder.RegisterModule(new PlayedOutsideModule(this));
+        _ = builder.RegisterModule(new FakedOutsideModule(this));
         _services = new AutofacServiceProvider(builder.Build());
         using var scope = _services.CreateScope();
         scope.ServiceProvider.GetRequiredService<HarnessContext>().Database.Migrate();
@@ -39,13 +43,16 @@ public sealed class RehearsedHarness : IAsyncDisposable
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2030, 1, 1, 12, 0, 0, TimeSpan.Zero));
 
-    public PlayedTicketSource Tickets { get; } = new();
+    /// <summary>The tickets as people see them, by id.</summary>
+    public ConcurrentDictionary<string, Ticket> Board { get; } = new();
 
-    public PlayedClaude Claude { get; } = new();
+    public ITicketSource Tickets { get; }
 
-    public PlayedWorkspace Workspace { get; } = new();
+    public IClaudeClient Claude { get; } = FakedClaude.Willing();
 
-    public PlayedPullRequests PullRequests { get; } = new();
+    public IWorkspace Workspace { get; } = FakedWorkspace.Healthy();
+
+    public IPullRequestPublisher PullRequests { get; } = FakedPullRequests.Accepting();
 
     public RunScheduler Scheduler => _services.GetRequiredService<RunScheduler>();
 
@@ -54,10 +61,12 @@ public sealed class RehearsedHarness : IAsyncDisposable
     /// <summary>A second harness on the same database and clock, as after a restart of the container.</summary>
     public RehearsedHarness Restarted()
     {
-        var result = new RehearsedHarness(_folder, []);
+        var result = new RehearsedHarness(_folder, false, []);
         result.Clock.SetUtcNow(Clock.GetUtcNow());
         return result;
     }
+
+    public void Put(Ticket ticket) => Board[ticket.Identity.Id] = ticket;
 
     public Task TakeFlagged() => Use<TicketIntake>(intake => intake.TakeFlagged(Cancellation));
 
@@ -84,13 +93,20 @@ public sealed class RehearsedHarness : IAsyncDisposable
     /// <summary>One whole pass over a ticket: take it, work on it, tell the board.</summary>
     public async Task Handle(Ticket ticket)
     {
-        Tickets.Put(ticket);
+        Put(ticket);
         await TakeFlagged();
         await WorkAll(Cancellation);
         await DeliverNotices();
     }
 
-    public async ValueTask DisposeAsync() => await _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        if (_ownsFolder)
+        {
+            _folder.Delete(true);
+        }
+    }
 
     private async Task Use<TService>(Func<TService, Task> action) where TService : notnull
     {

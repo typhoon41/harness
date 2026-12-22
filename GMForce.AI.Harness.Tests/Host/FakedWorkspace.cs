@@ -1,43 +1,20 @@
-﻿using System.Collections.Concurrent;
-using GMForce.AI.Harness.Domain.Contracts;
+﻿using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-/// <summary>A workspace in which every round of work leaves the next queued change, or a valid one.</summary>
-public class PlayedWorkspace : IWorkspace
+internal static class FakedWorkspace
 {
-    private readonly ConcurrentQueue<string> _pushed = new();
-
-    public Queue<ChangeSet> Changes { get; } = new();
-
-    public HashSet<string> PublishedBranches { get; } = [];
-
-    /// <summary>Commands that fail, with the number of times they still do.</summary>
-    public Dictionary<string, int> FailingCommands { get; } = [];
-
-    public IReadOnlyList<string> Pushed => [.. _pushed];
-
-    public Task<Worktree> Prepare(Guid runId, string branch, CancellationToken cancellationToken) =>
-        Task.FromResult(new Worktree(runId, "worktree", branch));
-
-    public Task<CommandResult> Execute(Worktree worktree, string command, CancellationToken cancellationToken)
+    /// <summary>Every round of work leaves a valid change and every command succeeds, until a test tells it otherwise.</summary>
+    public static IWorkspace Healthy()
     {
-        var failures = FailingCommands.GetValueOrDefault(command);
-        FailingCommands[command] = failures - 1;
-        return Task.FromResult(new CommandResult(command, failures <= 0, $"Output of {command}"));
+        var result = A.Fake<IWorkspace>();
+        _ = A.CallTo(() => result.Prepare(A<Guid>._, A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((Guid runId, string branch, CancellationToken _) => new Worktree(runId, "worktree", branch));
+        _ = A.CallTo(() => result.Execute(A<Worktree>._, A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((Worktree _, string command, CancellationToken _) => new CommandResult(command, true, $"Output of {command}"));
+        _ = A.CallTo(() => result.Collect(A<Worktree>._, A<CancellationToken>._))
+            .ReturnsLazily((Worktree worktree, CancellationToken _) => ChangeSets.ValidFor(worktree));
+        return result;
     }
-
-    public Task<ChangeSet> Collect(Worktree worktree, CancellationToken cancellationToken) =>
-        Task.FromResult(Changes.TryDequeue(out var change) ? change : ChangeSets.ValidFor(worktree));
-
-    public Task<bool> IsPublished(string branch, CancellationToken cancellationToken) => Task.FromResult(PublishedBranches.Contains(branch));
-
-    public Task Push(string branch, string commit, CancellationToken cancellationToken)
-    {
-        _pushed.Enqueue($"{commit} to {branch}");
-        return Task.CompletedTask;
-    }
-
-    public Task Remove(Guid runId, string branch, CancellationToken cancellationToken) => Task.CompletedTask;
 }

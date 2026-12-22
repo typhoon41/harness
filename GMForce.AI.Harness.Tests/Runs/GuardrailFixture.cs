@@ -1,10 +1,11 @@
-﻿using GMForce.AI.Harness.Domain.Models;
+﻿using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Host;
 using GMForce.AI.Harness.Tests.Runs.Sources;
 
 namespace GMForce.AI.Harness.Tests.Runs;
 
-public class GuardrailFixture
+internal sealed class GuardrailFixture
 {
     private static readonly Dictionary<string, string?> Settings = new()
     {
@@ -37,11 +38,11 @@ public class GuardrailFixture
     public async Task CheckEditedTicketAgain()
     {
         await using var harness = new RehearsedHarness(Settings);
-        harness.Claude.Meanwhile = _ => harness.Tickets.Put(Tickets.Edited);
+        _ = harness.Claude.Asked<ReadinessVerdict>().Invokes(() => harness.Put(Tickets.Edited)).Returns(ClaudeOutcomes.Ready);
 
         await harness.Handle(Tickets.Flagged);
 
-        harness.Claude.Requests.Select(request => request.Answer.Name).ToArray()
+        harness.Claude.Requests().Select(request => request.Answer.Name).ToArray()
             .ShouldEqual([nameof(ReadinessVerdict), nameof(ReadinessVerdict), nameof(ImplementationReport)]);
     }
 
@@ -52,18 +53,19 @@ public class GuardrailFixture
 
         await harness.Handle(Tickets.Flagged);
 
-        harness.Workspace.Pushed.ShouldEqual([$"{ChangeSets.Valid.Head} to agent/7-add-a-button"]);
+        harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Select(call => $"{call.Arguments[1]} to {call.Arguments[0]}").ToArray()
+            .ShouldEqual([$"{ChangeSets.Valid.Head} to agent/7-add-a-button"]);
     }
 
     [Test]
     public async Task NameEveryGapInTheComment()
     {
         await using var harness = new RehearsedHarness(Settings);
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.NotReady);
+        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.NotReady);
 
         await harness.Handle(Tickets.Flagged);
 
-        Assert.That(harness.Tickets.Comments.Values.Single(), Does.Contain(ClaudeOutcomes.Gap.What)
+        Assert.That(harness.Tickets.Comments().Single(), Does.Contain(ClaudeOutcomes.Gap.What)
             .And.Contain(ClaudeOutcomes.Gap.Why).And.Contain(ClaudeOutcomes.Gap.Suggestion));
     }
 }

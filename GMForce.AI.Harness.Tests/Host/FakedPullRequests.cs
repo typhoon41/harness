@@ -1,17 +1,14 @@
-﻿using System.Collections.Concurrent;
-using GMForce.AI.Harness.Domain.Contracts;
+﻿using GMForce.AI.Harness.Domain.Contracts;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-public class PlayedPullRequests : IPullRequestPublisher
+internal static class FakedPullRequests
 {
-    private readonly ConcurrentQueue<string> _opened = new();
-
-    public IReadOnlyList<string> Opened => [.. _opened];
-
-    public Task<Uri> Open(string branch, string title, string body, CancellationToken cancellationToken)
+    public static IPullRequestPublisher Accepting()
     {
-        _opened.Enqueue($"{branch}: {title}");
-        return Task.FromResult(new Uri($"https://example.com/{branch}"));
+        var result = A.Fake<IPullRequestPublisher>();
+        _ = A.CallTo(() => result.Open(A<string>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((string branch, string _, string _, CancellationToken _) => new Uri($"https://example.com/{branch}"));
+        return result;
     }
 }

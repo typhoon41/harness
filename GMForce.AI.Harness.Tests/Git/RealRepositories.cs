@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace GMForce.AI.Harness.Tests.Git;
 
 /// <summary>A bare remote with one commit, and the real workspace on top of it. Commands run as the user of the tests.</summary>
-public sealed class RealRepositories : IDisposable
+internal sealed class RealRepositories : IDisposable
 {
     private const string BaseBranch = "main";
     private readonly string _root = Directory.CreateTempSubdirectory("repositories-").FullName;

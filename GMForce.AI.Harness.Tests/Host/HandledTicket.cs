@@ -1,7 +1,9 @@
-﻿namespace GMForce.AI.Harness.Tests.Host;
+﻿using GMForce.AI.Harness.Domain.Contracts;
+
+namespace GMForce.AI.Harness.Tests.Host;
 
 /// <summary>Everything a person can see after the harness has dealt with the ticket.</summary>
-public record HandledTicket(string Status, bool IsFlagged, int Comments, int Implementations, int Pushes, int PullRequests)
+internal sealed record HandledTicket(string Status, bool IsFlagged, int Comments, int Implementations, int Pushes, int PullRequests)
 {
     public static HandledTicket Published => new("Completed", true, 1, 1, 1, 1);
 
@@ -17,10 +19,10 @@ public record HandledTicket(string Status, bool IsFlagged, int Comments, int Imp
         var runs = await harness.Runs();
         return new HandledTicket(
             runs is [var latest, ..] ? latest.State.Status.DisplayName : "None",
-            harness.Tickets.IsFlagged(ticketId),
-            harness.Tickets.Comments.Count,
-            harness.Claude.Implementations.Count,
-            harness.Workspace.Pushed.Count,
-            harness.PullRequests.Opened.Count);
+            harness.Board[ticketId].IsFlagged,
+            harness.Tickets.Comments().Length,
+            harness.Claude.Implementations().Length,
+            harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length,
+            harness.PullRequests.CallsTo(nameof(IPullRequestPublisher.Open)).Length);
     }
 }
