@@ -35,3 +35,6 @@ stages:
       path: GMForce.AI.Harness.App
       version: 26.x
       coverageCommand: npm run test:coverage
+    sonarCloud:
+      organization: typhoon41
+      projectKey: typhoon41_harness
