@@ -26,7 +26,10 @@
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
     <File Path=".editorconfig" />
+    <File Path="BannedSymbols.Tests.txt" />
+    <File Path="BannedSymbols.txt" />
     <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
     <File Path="LICENSE" />
   </Folder>

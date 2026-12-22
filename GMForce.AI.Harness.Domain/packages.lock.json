@@ -8,6 +8,12 @@
         "resolved": "1.0.0",
         "contentHash": "RRmHTQDp5WL/EW6fnS7vjB15K4n4YIdTFDRNm33GpGiNeHqy2+n8t9Oti9TePLDpNAG5BXkHwn3Rb/50bNJWnA=="
       },
+      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
+        "type": "Direct",
+        "requested": "[5.6.0, )",
+        "resolved": "5.6.0",
+        "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
+      },
       "Microsoft.Extensions.FileSystemGlobbing": {
         "type": "Direct",
         "requested": "[11.0.1, )",

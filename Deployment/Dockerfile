@@ -11,7 +11,7 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK} AS service
 WORKDIR /source
-COPY Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY Directory.Build.props Directory.Build.targets Directory.Packages.props BannedSymbols.txt .editorconfig ./
 COPY GMForce.AI.Harness.Domain/GMForce.AI.Harness.Domain.csproj GMForce.AI.Harness.Domain/packages.lock.json GMForce.AI.Harness.Domain/
 COPY GMForce.AI.Harness.Services/GMForce.AI.Harness.Services.csproj GMForce.AI.Harness.Services/packages.lock.json GMForce.AI.Harness.Services/
 COPY GMForce.AI.Harness.Infrastructure/GMForce.AI.Harness.Infrastructure.csproj GMForce.AI.Harness.Infrastructure/packages.lock.json GMForce.AI.Harness.Infrastructure/
@@ -21,8 +21,7 @@ COPY GMForce.AI.Harness.Domain/ GMForce.AI.Harness.Domain/
 COPY GMForce.AI.Harness.Services/ GMForce.AI.Harness.Services/
 COPY GMForce.AI.Harness.Infrastructure/ GMForce.AI.Harness.Infrastructure/
 COPY GMForce.AI.Harness.Api/ GMForce.AI.Harness.Api/
-# The build step of the pipeline has run the analyzers already.
-RUN dotnet publish GMForce.AI.Harness.Api --no-restore --configuration Release --output /app -p:RunAnalyzers=false
+RUN dotnet publish GMForce.AI.Harness.Api --no-restore --configuration Release --output /app
 COPY --from=page /source/dist /app/wwwroot
 
 # The agent builds and tests other repositories here, so this is an SDK image and not a runtime image.
