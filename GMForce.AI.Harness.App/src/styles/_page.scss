@@ -12,9 +12,6 @@
 }
 
 .page-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
 	gap: variables.$gap;
 }
 
@@ -45,7 +42,6 @@
 	background: variables.$surface;
 	color: variables.$accent;
 	font: inherit;
-	cursor: pointer;
 
 	&.selected {
 		border-color: variables.$accent;

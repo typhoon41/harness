@@ -1,3 +1,7 @@
+@use 'scss-solutions/src/main';
+@use 'scss-solutions/src/modules/layout/grid';
 @use 'elements/document';
 @use 'page';
 @use 'runs';
+
+@include grid.generate();
