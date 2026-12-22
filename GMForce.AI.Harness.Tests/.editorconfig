@@ -1,5 +1,0 @@
-root = false
-
-# NUnit finds public types only.
-[*.cs]
-dotnet_diagnostic.CA1515.severity = none
