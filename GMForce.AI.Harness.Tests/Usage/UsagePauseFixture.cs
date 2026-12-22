@@ -5,7 +5,7 @@ using GMForce.AI.Harness.Tests.Usage.Sources;
 
 namespace GMForce.AI.Harness.Tests.Usage;
 
-public class UsagePauseFixture
+internal sealed class UsagePauseFixture
 {
     private static readonly TimeSpan Step = TimeSpan.FromMinutes(1);
 
@@ -25,11 +25,11 @@ public class UsagePauseFixture
     public async Task ResumeSameSessionAfterReset()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.Reports.Enqueue(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow().AddHours(3)));
+        harness.Claude.AnswerOnce<ImplementationReport>(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow().AddHours(3)));
 
         await Pass(harness, harness.Handle(Tickets.Flagged));
 
-        var sessions = harness.Claude.Implementations.Select(request => request.Session).ToArray();
+        var sessions = harness.Claude.Implementations().Select(request => request.Session).ToArray();
         sessions.ShouldEqual([new ClaudeSession(sessions[0].Id, false), new ClaudeSession(sessions[0].Id, true)]);
     }
 
@@ -37,8 +37,7 @@ public class UsagePauseFixture
     public async Task SpendNoRepairRoundOnPause()
     {
         await using var harness = new RehearsedHarness(KeyValuePair.Create<string, string?>("Harness:Claude:MaximumRepairRounds", "0"));
-        harness.Claude.Reports.Enqueue(ClaudeOutcomes.Spent(null));
-        harness.Claude.Reports.Enqueue(ClaudeOutcomes.Spent(null));
+        _ = harness.Claude.Asked<ImplementationReport>().Returns(ClaudeOutcomes.Spent(null)).Twice();
 
         await Pass(harness, harness.Handle(Tickets.Flagged));
 
@@ -51,23 +50,23 @@ public class UsagePauseFixture
         await using var harness = new RehearsedHarness();
         await StopDuringPause(harness, TimeSpan.FromHours(3));
         await using var restarted = harness.Restarted();
-        restarted.Tickets.Put(Tickets.Flagged);
+        restarted.Put(Tickets.Flagged);
 
         var work = restarted.WorkAll(Cancellation);
         restarted.Clock.Advance(TimeSpan.FromHours(2));
         _ = await Task.WhenAny(work, Task.Delay(300, Cancellation));
-        var requestsDuringPause = restarted.Claude.Requests.Count;
+        var requestsDuringPause = restarted.Claude.Requests().Length;
         await Pass(restarted, work);
 
-        (requestsDuringPause, restarted.Claude.Requests.Count).ShouldEqual((0, 2));
+        (requestsDuringPause, restarted.Claude.Requests().Length).ShouldEqual((0, 2));
     }
 
     /// <summary>The allowance runs out during the readiness check and the harness is shut down before the reset.</summary>
     private static async Task StopDuringPause(RehearsedHarness harness, TimeSpan pause)
     {
         using var shutdown = new CancellationTokenSource();
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
-        harness.Tickets.Put(Tickets.Flagged);
+        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
+        harness.Put(Tickets.Flagged);
         await harness.TakeFlagged();
         var work = harness.WorkAll(shutdown.Token);
         _ = await Task.WhenAny(work, Task.Delay(500, Cancellation));
@@ -75,7 +74,7 @@ public class UsagePauseFixture
         await work.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    /// <summary>Moves the played clock on until the work has passed every pause.</summary>
+    /// <summary>Moves the faked clock on until the work has passed every pause.</summary>
     private static async Task Pass(RehearsedHarness harness, Task work)
     {
         while (await Task.WhenAny(work, Task.Delay(5, Cancellation)) != work)

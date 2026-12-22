@@ -4,7 +4,9 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=26" },
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "build": "npm run types && npm run clean && npm run build:page && npm run build:script && npm run build:style",
     "build:page": "node --eval \"['index.html', 'icon.svg'].forEach(name => fs.cpSync('src/' + name, 'dist/' + name))\"",
@@ -14,13 +16,15 @@
     "types": "tsc --noEmit",
     "lint": "eslint --fix && stylelint --fix \"src/**/*.scss\"",
     "lint:ci": "eslint && stylelint \"src/**/*.scss\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
+    "@types/node": "^26.0.0",
     "@typhoon41/eslint-config": "1.2.0",
     "@typhoon41/scss-solutions": "0.2.4",
     "@typhoon41/stylelint-config": "1.2.0",
-    "@types/node": "^26.0.0",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "sass": "1.109.0",

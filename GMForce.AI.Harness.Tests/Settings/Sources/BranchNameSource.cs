@@ -1,6 +1,6 @@
 ﻿namespace GMForce.AI.Harness.Tests.Settings.Sources;
 
-public static class BranchNameSource
+internal static class BranchNameSource
 {
     public static IEnumerable<TestCaseData> Cases
     {

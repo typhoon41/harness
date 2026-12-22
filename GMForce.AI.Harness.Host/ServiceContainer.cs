@@ -28,6 +28,6 @@ internal static class ServiceContainer
         service.Restart = "unless-stopped";
         // The page has no login, so it is never published to the network.
         service.Ports = [$"127.0.0.1:{Port}:{Port}"];
-        service.Volumes.Single(volume => volume.Target == SettingsFolder).Source = "${HARNESS_CONFIG:-./config}";
+        service.Volumes.Single(volume => volume.Target == SettingsFolder).Source = "${HARNESS_CONFIG:-./Configuration}";
     }
 }

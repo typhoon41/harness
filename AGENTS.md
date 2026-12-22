@@ -10,17 +10,17 @@ dotnet build GMForce.AI.Harness.Ci.slnf                    # everything but the 
 dotnet test GMForce.AI.Harness.Tests                       # needs git
 npm run lint && npm test && npm run build       # in GMForce.AI.Harness.App
 aspire run                                      # the container with the Aspire dashboard
-bash Deployment/scripts/generate-compose.sh     # after every change in GMForce.AI.Harness.Host; CI compares the result
+bash Deployment/Scripts/generate-compose.sh     # after every change in GMForce.AI.Harness.Host; CI compares the result
 dotnet ef migrations add <Name> --project GMForce.AI.Harness.Infrastructure --startup-project GMForce.AI.Harness.Api --output-dir Persistence/Migrations
 ```
 
-The container test runs the real image and the real Claude Code against played versions of Claude's API, Azure Boards and
+The container test runs the real image and the real Claude Code against stand-ins for Claude's API, Azure Boards and
 GitHub. It takes about five minutes and needs no token:
 
 ```bash
 docker build -f Deployment/Dockerfile -t harness:dev .
 docker build -f GMForce.AI.Harness.StandIn/Dockerfile -t harness-stand-in:dev .
-bash Deployment/scripts/test-container.sh harness:dev harness-stand-in:dev
+bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev
 ```
 
 With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:18080>.
@@ -35,11 +35,13 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 | `GMForce.AI.Harness.Api` | Host, controller, prompts and comment texts (`Prompts/`) |
 | `GMForce.AI.Harness.App` | Status page in TypeScript and SCSS; only the image contains its build |
 | `GMForce.AI.Harness.Host` | Aspire host, the single definition of the container |
-| `GMForce.AI.Harness.StandIn` | The played outside world for the container test |
+| `GMForce.AI.Harness.StandIn` | Stands in for the outside world in the container test |
 
 ## Rules
 
 - Conventions come from the `conventions` plugin of [typhoon41/toolkit](https://github.com/typhoon41/toolkit).
+- `/dotnet-build` of that plugin owns `Directory.Build.props`, `Directory.Build.targets`, `BannedSymbols*.txt` and
+  `.editorconfig`. Run it to update them; edit only the project values at the top of `Directory.Build.props`.
 - Whatever runs as the agent starts through `AgentStartInfo`, which builds its environment from nothing. Starting it any
   other way gives every agent process the harness's tokens.
 - The harness runs git only through `MirrorGit`, never in a folder the agent can write to.

@@ -8,7 +8,7 @@ using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.Claude;
 
-public class ClaudeTranscriptFixture
+internal sealed class ClaudeTranscriptFixture
 {
     [TestCaseSource(typeof(TranscriptSource), nameof(TranscriptSource.Cases))]
     public void ReadOutcome(TranscriptData data)

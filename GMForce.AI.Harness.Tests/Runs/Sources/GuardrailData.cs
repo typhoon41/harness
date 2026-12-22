@@ -3,4 +3,4 @@
 namespace GMForce.AI.Harness.Tests.Runs.Sources;
 
 /// <param name="Arrange">What differs from a ticket that simply passes.</param>
-public record GuardrailData(Action<RehearsedHarness> Arrange, HandledTicket Expected);
+internal sealed record GuardrailData(Action<RehearsedHarness> Arrange, HandledTicket Expected);

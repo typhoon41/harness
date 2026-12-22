@@ -8,8 +8,8 @@ image="$2"
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${CLAUDE_OAUTH_TOKEN:?is missing}" "${AZURE_DEVOPS_TOKEN:?is missing}" "${GITHUB_TOKEN:?is missing}"
 
-if [[ ! -f "$folder/config/harness.json" ]]; then
-    echo "Put the settings into $folder/config/harness.json first." >&2
+if [[ ! -f "$folder/Configuration/harness.json" ]]; then
+    echo "Put the settings into $folder/Configuration/harness.json first." >&2
     exit 1
 fi
 

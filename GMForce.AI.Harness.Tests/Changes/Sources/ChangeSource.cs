@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.Tests.Changes.Sources;
 
-public static class ChangeSource
+internal static class ChangeSource
 {
     private const string Body = $"Why.\n\n{ChangeSets.Reference}";
 

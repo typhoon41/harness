@@ -3,7 +3,7 @@
 namespace GMForce.AI.Harness.Tests.Host;
 
 /// <summary>The shipped defaults and the example file, with the values a project has to fill in.</summary>
-public static class SettingsValues
+internal static class SettingsValues
 {
     public const string Secret = "a-secret-value";
 

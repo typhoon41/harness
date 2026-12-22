@@ -1,3 +1,3 @@
 ﻿namespace GMForce.AI.Harness.Tests.Settings.Sources;
 
-public record BranchNameData(string Title, string Expected);
+internal sealed record BranchNameData(string Title, string Expected);

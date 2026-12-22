@@ -3,7 +3,7 @@ using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.Git;
 
-public class GitWorkspaceFixture
+internal sealed class GitWorkspaceFixture
 {
     private const string Branch = "agent/7-add-a-button";
     private const string Change = "echo button > button.txt && git add -A && git commit -q -m 'feat: add a button' -m 'AB#7'";

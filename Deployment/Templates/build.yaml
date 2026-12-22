@@ -49,14 +49,14 @@ jobs:
   - script: |
       set -e
       curl --fail --silent --show-error --location https://aspire.dev/install.sh | bash -s -- --version "$(aspireVersion)"
-      PATH="$HOME/.aspire/bin:$PATH" bash Deployment/scripts/generate-compose.sh --check
+      PATH="$HOME/.aspire/bin:$PATH" bash Deployment/Scripts/generate-compose.sh --check
     displayName: Check that docker-compose.yaml matches the Aspire host
 
   - script: |
       set -e
       docker build --file Deployment/Dockerfile --tag "$(candidate)" .
       docker build --file GMForce.AI.Harness.StandIn/Dockerfile --tag "$(standIn)" .
-      bash Deployment/scripts/test-container.sh "$(candidate)" "$(standIn)"
+      bash Deployment/Scripts/test-container.sh "$(candidate)" "$(standIn)"
     displayName: Build the image and run it against stand-ins
 
   - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
@@ -71,7 +71,7 @@ jobs:
         docker tag "$(candidate)" "$(image):$(Build.BuildNumber)"
         docker push "$(image):$(Build.BuildNumber)"
         mkdir --parents "$(Build.ArtifactStagingDirectory)/deployment"
-        cp Deployment/docker-compose.yaml Deployment/scripts/deploy.sh "$(Build.ArtifactStagingDirectory)/deployment"
+        cp Deployment/docker-compose.yaml Deployment/Scripts/deploy.sh "$(Build.ArtifactStagingDirectory)/deployment"
       displayName: Publish the image
 
     - publish: $(Build.ArtifactStagingDirectory)/deployment

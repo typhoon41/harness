@@ -1,5 +1,4 @@
 ﻿using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Services.Settings;

@@ -1,11 +1,38 @@
 <Solution>
-  <Folder Name="/Solution Items/">
-    <File Path=".editorconfig" />
-    <File Path="Directory.Build.props" />
-    <File Path="Directory.Packages.props" />
-    <File Path="config/harness.example.json" />
-    <File Path="Deployment/Dockerfile" />
+  <Folder Name="/Configuration/">
+    <File Path="Configuration/harness.example.json" />
+  </Folder>
+  <Folder Name="/Deployment/">
+    <File Path="Deployment/.env.example" />
+    <File Path="Deployment/azure-pipelines.yml" />
+    <File Path="Deployment/code-analysis.yml" />
     <File Path="Deployment/docker-compose.yaml" />
+    <File Path="Deployment/Dockerfile" />
+  </Folder>
+  <Folder Name="/Deployment/Scripts/">
+    <File Path="Deployment/Scripts/deploy.sh" />
+    <File Path="Deployment/Scripts/generate-compose.sh" />
+    <File Path="Deployment/Scripts/run-as-agent.sh" />
+    <File Path="Deployment/Scripts/start-harness.sh" />
+    <File Path="Deployment/Scripts/stop-run.sh" />
+    <File Path="Deployment/Scripts/test-container.sh" />
+  </Folder>
+  <Folder Name="/Deployment/Templates/">
+    <File Path="Deployment/Templates/build.yaml" />
+    <File Path="Deployment/Templates/deploy.yaml" />
+  </Folder>
+  <Folder Name="/Deployment/Variables/">
+    <File Path="Deployment/Variables/variables.yaml" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path="BannedSymbols.Tests.txt" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="LICENSE" />
   </Folder>
   <Project Path="GMForce.AI.Harness.Api/GMForce.AI.Harness.Api.csproj" />
   <Project Path="GMForce.AI.Harness.Domain/GMForce.AI.Harness.Domain.csproj" />

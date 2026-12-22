@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace GMForce.AI.Harness.Tests.Settings;
 
-public class SettingsFixture
+internal sealed class SettingsFixture
 {
     private const string Incomplete = "The settings are incomplete:";
     private static readonly string[] Required =

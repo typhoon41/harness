@@ -26,7 +26,7 @@ When the Claude allowance is spent, all runs wait for the reset and then continu
 You need Docker Desktop (running), the .NET 11 SDK, the [Aspire CLI](https://aspire.dev) 17, and Claude Code to create
 the token. The harness itself never uses your local Claude.
 
-1. Copy `config/harness.example.json` to `config/harness.json` (git ignores it) and fill in `AzureBoards:Url`,
+1. Copy `Configuration/harness.example.json` to `Configuration/harness.json` (git ignores it) and fill in `AzureBoards:Url`,
    `AzureBoards:Project` and `Repository:Url`. Add the commands that prove a change in your repository to
    `SetupCommands` and `VerificationCommands`.
 2. Create the three tokens below.
@@ -44,12 +44,12 @@ Without Aspire, Docker alone is enough:
 ```bash
 docker build --file Deployment/Dockerfile --tag harness .
 cp Deployment/.env.example Deployment/.env   # fill it in; git ignores it
-HARNESS_CONFIG="$PWD/config" docker compose --project-directory Deployment up --detach
+HARNESS_CONFIG="$PWD/Configuration" docker compose --project-directory Deployment up --detach
 ```
 
 ## Settings
 
-`config/harness.json` holds everything that belongs to your project. `GMForce.AI.Harness.Api/appsettings.json` has the defaults, and
+`Configuration/harness.json` holds everything that belongs to your project. `GMForce.AI.Harness.Api/appsettings.json` has the defaults, and
 an environment variable such as `Harness__MaximumParallelRuns` wins over both. A missing or wrong value stops the start
 and is named in the log. Values are never printed.
 
@@ -93,11 +93,24 @@ if the new one does not become healthy. Set it up once:
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
    `application-release` with an exclusive lock. Create both before the first run on `main`, because Azure DevOps creates
    missing ones without any approval.
-5. On the server, create the deployment folder, owned by the agent's user, with your `config/harness.json` in it. The
+5. On the server, create the deployment folder, owned by the agent's user, with your `Configuration/harness.json` in it. The
    container reads that file as another user, so it must be readable for everybody; it contains no secrets. A private
    image also needs `docker login` there.
 
 Do not run two harnesses on the same flag. Give your machine and the server different tags.
+
+## Code analysis
+
+`Deployment/code-analysis.yml` analyses `main` every night and more thoroughly on Sundays, but only after changes. It only
+reports. Set it up once, as the
+[toolkit describes](https://github.com/typhoon41/toolkit/blob/main/analysis/docs/ADOPTING.md) in detail:
+
+1. On GitHub, turn on CodeQL's default setup, secret scanning and push protection for the repository.
+2. Create a fine-grained GitHub token for the repository with "Code scanning alerts: read and write", and store it as the
+   secret `GitHubSarifToken` in a variable group `code-analysis`.
+3. Create a pipeline from the file, run it once by hand, and permit it to use the variable group.
+
+The findings are on GitHub under Security, and in the summary of each run.
 
 ## Other ticket systems and repositories
 

@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-public static class ChangeSets
+internal static class ChangeSets
 {
     public const string Reference = "AB#7";
 

@@ -1,11 +1,10 @@
 ﻿using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Changes.Sources;
 using GMForce.AI.Harness.Tests.Host;
-using Microsoft.Extensions.Configuration;
 
 namespace GMForce.AI.Harness.Tests.Changes;
 
-public class ChangeSetFixture
+internal sealed class ChangeSetFixture
 {
     private static readonly ChangeRules Rules =
         new(SettingsValues.Example()["Harness:Repository:CommitPattern"] ?? "", ["written by"], [".github/**"]);

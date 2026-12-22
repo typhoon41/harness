@@ -5,7 +5,7 @@ using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.AzureBoards;
 
-public class WorkItemFixture
+internal sealed class WorkItemFixture
 {
     private static readonly AzureBoardsSettings Settings = new()
     {

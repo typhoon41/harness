@@ -10,8 +10,6 @@
 }
 
 .run-list {
-	display: flex;
-	flex-direction: column;
 	gap: variables.$gap;
 	margin: 0;
 	padding: 0;
@@ -19,8 +17,6 @@
 }
 
 .run {
-	display: flex;
-	flex-direction: column;
 	align-items: flex-start;
 	gap: variables.$small-gap;
 	padding: variables.$gap;

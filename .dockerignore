@@ -2,12 +2,13 @@
 **/obj
 **/node_modules
 **/dist
+**/coverage
 **/.git
 **/.vs
 **/*.user
 **/.env*
 .claude
 .scratch
-config/harness.json
+Configuration/harness.json
 data
 logs

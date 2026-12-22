@@ -1,10 +1,12 @@
-﻿using GMForce.AI.Harness.Domain.Exceptions;
+﻿using GMForce.AI.Harness.Domain.Claude;
+using GMForce.AI.Harness.Domain.Exceptions;
+using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.Runs;
 
 /// <summary>What happens around a run: repeated polls, crashes, and people on the status page.</summary>
-public class RunLifeFixture
+internal sealed class RunLifeFixture
 {
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
@@ -23,7 +25,7 @@ public class RunLifeFixture
     public async Task TakeReflaggedTicketAgain()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.NotReady);
+        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.NotReady);
         await harness.Handle(Tickets.Flagged);
         harness.Clock.Advance(TimeSpan.FromMinutes(1));
 
@@ -36,10 +38,7 @@ public class RunLifeFixture
     public async Task FinishInterruptedUnflagging()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.NotReady);
-        harness.Tickets.IsBrokenForFlags = true;
-        _ = Assert.ThrowsAsync<HttpRequestException>(() => harness.Handle(Tickets.Flagged));
-        harness.Tickets.IsBrokenForFlags = false;
+        await InterruptUnflagging(harness);
 
         await harness.DeliverNotices();
 
@@ -50,9 +49,7 @@ public class RunLifeFixture
     public async Task KeepOwedNoticeFromStartingWork()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.NotReady);
-        harness.Tickets.IsBrokenForFlags = true;
-        _ = Assert.ThrowsAsync<HttpRequestException>(() => harness.Handle(Tickets.Flagged));
+        await InterruptUnflagging(harness);
 
         await harness.TakeFlagged();
 
@@ -63,7 +60,7 @@ public class RunLifeFixture
     public async Task RetryFailedRun()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.Verdicts.Enqueue(ClaudeOutcomes.Broken);
+        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.Broken);
         await harness.Handle(Tickets.Flagged);
         var failed = (await harness.Runs()).Single();
         await harness.Control(control => control.Retry(failed.Id, Cancellation));
@@ -83,14 +80,14 @@ public class RunLifeFixture
 
         var retry = () => harness.Control(control => control.Retry(completed.Id, Cancellation));
 
-        await Assert.ThatAsync(retry, Throws.TypeOf<RunNotFailedException>());
+        await retry.ShouldThrow<RunNotFailedException>();
     }
 
     [Test]
     public async Task CancelWaitingRun()
     {
         await using var harness = new RehearsedHarness();
-        harness.Tickets.Put(Tickets.Flagged);
+        harness.Put(Tickets.Flagged);
         await harness.TakeFlagged();
         var waiting = (await harness.Runs()).Single();
 
@@ -100,25 +97,38 @@ public class RunLifeFixture
         (await HandledTicket.Read(harness)).ShouldEqual(HandledTicket.Cancelled with { Comments = 1 });
     }
 
+    /// <remarks>Claude answers nobody at first, so every run that was started waits with exactly one request.</remarks>
     [Test]
     public async Task RunAtMostTheConfiguredNumber()
     {
         await using var harness = new RehearsedHarness(KeyValuePair.Create<string, string?>("Harness:MaximumParallelRuns", "2"));
-        var hold = new TaskCompletionSource();
-        harness.Claude.Hold = hold.Task;
-        foreach (var id in Enumerable.Range(1, 5))
-        {
-            harness.Tickets.Put(Tickets.Numbered(id));
-        }
+        var answer = new TaskCompletionSource<ClaudeOutcome>();
+        _ = harness.Claude.Asked<ReadinessVerdict>().ReturnsLazily(() => answer.Task);
+        Enumerable.Range(1, 5).Select(Tickets.Numbered).ToList().ForEach(harness.Put);
         await harness.TakeFlagged();
 
-        await harness.Scheduler.Fill(Cancellation);
-        await harness.Scheduler.Fill(Cancellation);
-        // Long enough for a third run to show up, if one had been started.
-        await Task.Delay(1_000, Cancellation);
-        hold.SetResult();
+        var waiting = await FillTwice(harness);
+        answer.SetResult(ClaudeOutcomes.Ready);
         await harness.Scheduler.Drain();
 
-        harness.Claude.MostAtOnce.ShouldEqual(2);
+        waiting.ShouldEqual(2);
+    }
+
+    /// <summary>Returns the runs that wait for Claude, after long enough for a third one to show up.</summary>
+    private static async Task<int> FillTwice(RehearsedHarness harness)
+    {
+        await harness.Scheduler.Fill(Cancellation);
+        await harness.Scheduler.Fill(Cancellation);
+        await Task.Delay(1_000, Cancellation);
+        return harness.Claude.Requests().Length;
+    }
+
+    /// <summary>The comment is posted, but the board fails before the flag is gone.</summary>
+    private static async Task InterruptUnflagging(RehearsedHarness harness)
+    {
+        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.NotReady);
+        harness.Tickets.BreakFlagRemovalOnce();
+        var handle = () => harness.Handle(Tickets.Flagged);
+        await handle.ShouldThrow<HttpRequestException>();
     }
 }

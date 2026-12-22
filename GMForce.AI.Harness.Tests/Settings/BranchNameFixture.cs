@@ -5,7 +5,7 @@ using GMForce.AI.Harness.Tests.Settings.Sources;
 
 namespace GMForce.AI.Harness.Tests.Settings;
 
-public class BranchNameFixture
+internal sealed class BranchNameFixture
 {
     [TestCaseSource(typeof(BranchNameSource), nameof(BranchNameSource.Cases))]
     public void FollowPattern(BranchNameData data)

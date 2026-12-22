@@ -10,7 +10,7 @@ var gitHubToken = builder.AddParameter("github-token", secret: true);
 builder.AddDockerfile("harness", "..", "Deployment/Dockerfile")
     .WithHttpEndpoint(port: ServiceContainer.Port, targetPort: ServiceContainer.Port)
     .WithHttpHealthCheck("/healthz")
-    .WithBindMount("../config", ServiceContainer.SettingsFolder, isReadOnly: true)
+    .WithBindMount("../Configuration", ServiceContainer.SettingsFolder, isReadOnly: true)
     .WithVolume("harness-data", "/data/harness")
     .WithVolume("harness-mirror", "/data/mirror")
     .WithVolume("harness-agent", "/data/agent")

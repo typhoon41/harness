@@ -1,0 +1,32 @@
+﻿using System.Collections.Concurrent;
+using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Models;
+
+namespace GMForce.AI.Harness.Tests.Host;
+
+internal static class FakedTickets
+{
+    /// <summary>Returns the board's unflagged tickets too, so the tests prove that the harness checks the flag itself.</summary>
+    public static ITicketSource On(ConcurrentDictionary<string, Ticket> board)
+    {
+        var result = A.Fake<ITicketSource>();
+        _ = A.CallTo(() => result.Flagged(A<CancellationToken>._)).ReturnsLazily(IReadOnlyList<Ticket> () => [.. board.Values]);
+        _ = A.CallTo(() => result.Find(A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((string ticketId, CancellationToken _) => board.GetValueOrDefault(ticketId));
+        _ = A.CallTo(() => result.RemoveFlag(A<string>._, A<CancellationToken>._))
+            .Invokes((string ticketId, CancellationToken _) => board[ticketId] = board[ticketId] with { IsFlagged = false });
+        return result;
+    }
+
+    public static void BreakFlagRemovalOnce(this ITicketSource tickets) =>
+        _ = A.CallTo(() => tickets.RemoveFlag(A<string>._, A<CancellationToken>._))
+            .ThrowsAsync(new HttpRequestException("The board is unreachable.")).Once();
+
+    /// <summary>The posted comments. Like the real board it keeps one per key, the latest.</summary>
+    public static string[] Comments(this ITicketSource tickets) =>
+    [
+        .. tickets.CallsTo(nameof(ITicketSource.Comment))
+            .GroupBy(call => (call.Arguments[0], call.Arguments[1]))
+            .Select(calls => $"{calls.Last().Arguments[2]}")
+    ];
+}

@@ -3,7 +3,7 @@
 namespace GMForce.AI.Harness.Tests.Git;
 
 /// <summary>The POSIX shell every git installation has. On Windows it is not on the path, where "bash" can also mean WSL.</summary>
-public static class GitShell
+internal static class GitShell
 {
     private const string PathVariable = "PATH";
 

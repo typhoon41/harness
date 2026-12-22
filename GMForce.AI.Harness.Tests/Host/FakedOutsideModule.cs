@@ -4,8 +4,8 @@ using GMForce.AI.Harness.Infrastructure.Claude;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-/// <summary>Registers the played versions of everything outside the harness, in place of the real modules.</summary>
-public class PlayedOutsideModule(RehearsedHarness harness) : Module
+/// <summary>Registers the fakes of everything outside the harness, in place of the real modules.</summary>
+internal sealed class FakedOutsideModule(RehearsedHarness harness) : Module
 {
     protected override void Load(ContainerBuilder builder)
     {

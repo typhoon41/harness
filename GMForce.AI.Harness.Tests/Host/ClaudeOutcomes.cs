@@ -3,7 +3,7 @@ using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-public static class ClaudeOutcomes
+internal static class ClaudeOutcomes
 {
     public static MissingDetail Gap => new("Which colour?", "Somebody guesses.", "Blue.");
 

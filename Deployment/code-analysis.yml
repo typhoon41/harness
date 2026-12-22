@@ -1,0 +1,37 @@
+# Setup: "Code analysis" in README.md.
+trigger: none
+pr: none
+
+schedules:
+- cron: '0 2 * * 1-6'
+  displayName: Daily
+  branches:
+    include:
+    - main
+  always: false
+# The template looks for this name, and skips the run itself when the last 7 days brought no change.
+- cron: '0 2 * * 0'
+  displayName: Weekly
+  branches:
+    include:
+    - main
+  always: true
+
+resources:
+  repositories:
+  - repository: toolkit
+    type: github
+    name: typhoon41/toolkit
+    endpoint: github-connection
+
+stages:
+- template: analysis/templates/stages/code-analysis.yml@toolkit
+  parameters:
+    # Without testProjects there is no mutation testing: the tests start git and wait for clocks, so it would take hours.
+    dotnet:
+      solution: GMForce.AI.Harness.Ci.slnf
+      version: 11.0.x
+    node:
+      path: GMForce.AI.Harness.App
+      version: 26.x
+      coverageCommand: npm run test:coverage

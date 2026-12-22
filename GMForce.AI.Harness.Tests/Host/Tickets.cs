@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.Tests.Host;
 
-public static class Tickets
+internal static class Tickets
 {
     public static Ticket Flagged => Numbered(7);
 
