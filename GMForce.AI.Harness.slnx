@@ -5,6 +5,7 @@
   <Folder Name="/Deployment/">
     <File Path="Deployment/.env.example" />
     <File Path="Deployment/azure-pipelines.yml" />
+    <File Path="Deployment/code-analysis.yml" />
     <File Path="Deployment/docker-compose.yaml" />
     <File Path="Deployment/Dockerfile" />
   </Folder>

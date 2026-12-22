@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 
 export default defineConfig([
     {
-        ignores: ['dist/**', 'eslint.config.js']
+        ignores: ['dist/**', 'coverage/**', 'eslint.config.js']
     },
     ...defaultConfiguration
 ]);

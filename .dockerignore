@@ -2,6 +2,7 @@
 **/obj
 **/node_modules
 **/dist
+**/coverage
 **/.git
 **/.vs
 **/*.user
