@@ -28,9 +28,6 @@
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
-    <File Path="config/harness.example.json" />
-    <File Path="Deployment/Dockerfile" />
-    <File Path="Deployment/docker-compose.yaml" />
     <File Path="LICENSE" />
   </Folder>
   <Project Path="GMForce.AI.Harness.Api/GMForce.AI.Harness.Api.csproj" />
