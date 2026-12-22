@@ -6,10 +6,13 @@ public sealed class ActiveRun(CancellationToken shutdown) : IDisposable
 
     public CancellationToken Token => _source.Token;
 
-    public Task Work { get; set; } = Task.CompletedTask;
+    public Task Work { get; private set; } = Task.CompletedTask;
 
     /// <summary>True when somebody stopped the run, false when only the harness is shutting down.</summary>
     public bool IsStopped { get; private set; }
+
+    /// <summary>The work disposes this object when it ends, so nobody else has to wait for it.</summary>
+    public void Begin(Func<ActiveRun, Task> work) => Work = Task.Run(() => work(this), CancellationToken.None);
 
     public async Task Stop()
     {

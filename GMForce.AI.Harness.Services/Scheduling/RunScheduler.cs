@@ -28,7 +28,7 @@ public partial class RunScheduler(
         {
             var active = new ActiveRun(shutdown);
             _active[run.Id] = active;
-            active.Work = Task.Run(() => Work(run.Id, active, shutdown), CancellationToken.None);
+            active.Begin(started => Work(run.Id, started, shutdown));
         }
     }
 
