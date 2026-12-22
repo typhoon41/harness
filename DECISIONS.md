@@ -38,4 +38,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **There is no test environment.** A second running harness would compete for the same tickets.
 - **Settings lists live only in `Configuration/harness.json`.** .NET merges two lists entry by entry.
 - **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.
+- **Unexpected errors are only logged.** GMForce.Bricks mails them to a developer and logs a second error when no mail
+  sender is registered, so `ErrorsModule` registers one that sends nothing.
+- **Code analysis has no mutation testing.** The tests start git and wait for clocks, so it would take hours.
 - **HTTP retries are limited to safe methods,** so a comment or pull request is never created twice.

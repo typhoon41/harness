@@ -99,6 +99,19 @@ if the new one does not become healthy. Set it up once:
 
 Do not run two harnesses on the same flag. Give your machine and the server different tags.
 
+## Code analysis
+
+`Deployment/code-analysis.yml` analyses `main` every night and more thoroughly on Sundays, but only after changes. It only
+reports. Set it up once, as the
+[toolkit describes](https://github.com/typhoon41/toolkit/blob/main/analysis/docs/ADOPTING.md) in detail:
+
+1. On GitHub, turn on CodeQL's default setup, secret scanning and push protection for the repository.
+2. Create a fine-grained GitHub token for the repository with "Code scanning alerts: read and write", and store it as the
+   secret `GitHubSarifToken` in a variable group `code-analysis`.
+3. Create a pipeline from the file, run it once by hand, and permit it to use the variable group.
+
+The findings are on GitHub under Security, and in the summary of each run.
+
 ## Other ticket systems and repositories
 
 Implement `ITicketSource` or `IPullRequestPublisher`, register it in an Autofac module of its own, and use that module in
