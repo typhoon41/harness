@@ -6,7 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export HARNESS_IMAGE="$1"
 export STAND_IN_IMAGE="$2"
-export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/config"
+export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/Configuration"
 export CLAUDE_OAUTH_TOKEN="stand-in-secret-claude"
 export AZURE_DEVOPS_TOKEN="stand-in-secret-boards"
 export GITHUB_TOKEN="stand-in-secret-github"

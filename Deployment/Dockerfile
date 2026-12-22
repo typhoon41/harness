@@ -55,9 +55,9 @@ RUN curl --fail --silent --show-error --location https://claude.ai/install.sh --
     && install --mode 755 "$(readlink --canonicalize /tmp/claude/.local/bin/claude)" /usr/local/bin/claude \
     && rm -rf /tmp/claude /tmp/install.sh
 
-COPY --chmod=755 Deployment/scripts/start-harness.sh /usr/local/bin/start-harness
-COPY --chmod=755 Deployment/scripts/run-as-agent.sh /usr/local/bin/run-as-agent
-COPY --chmod=755 Deployment/scripts/stop-run.sh /usr/local/bin/stop-run
+COPY --chmod=755 Deployment/Scripts/start-harness.sh /usr/local/bin/start-harness
+COPY --chmod=755 Deployment/Scripts/run-as-agent.sh /usr/local/bin/run-as-agent
+COPY --chmod=755 Deployment/Scripts/stop-run.sh /usr/local/bin/stop-run
 COPY --from=service /app /app
 
 # New volumes take their owners and permissions from these folders.

@@ -14,7 +14,7 @@ aspire publish --apphost GMForce.AI.Harness.Host/GMForce.AI.Harness.Host.csproj 
 
 if [[ "${1:-}" == "--check" ]]; then
     diff --strip-trailing-cr "$output/docker-compose.yaml" Deployment/docker-compose.yaml \
-        || { echo "Run Deployment/scripts/generate-compose.sh and commit the result." >&2; exit 1; }
+        || { echo "Run Deployment/Scripts/generate-compose.sh and commit the result." >&2; exit 1; }
 else
     tr -d '\r' < "$output/docker-compose.yaml" > Deployment/docker-compose.yaml
 fi

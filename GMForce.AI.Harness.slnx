@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/Configuration/">
-    <File Path="config/harness.example.json" />
+    <File Path="Configuration/harness.example.json" />
   </Folder>
   <Folder Name="/Deployment/">
     <File Path="Deployment/.env.example" />
@@ -9,12 +9,12 @@
     <File Path="Deployment/Dockerfile" />
   </Folder>
   <Folder Name="/Deployment/Scripts/">
-    <File Path="Deployment/scripts/deploy.sh" />
-    <File Path="Deployment/scripts/generate-compose.sh" />
-    <File Path="Deployment/scripts/run-as-agent.sh" />
-    <File Path="Deployment/scripts/start-harness.sh" />
-    <File Path="Deployment/scripts/stop-run.sh" />
-    <File Path="Deployment/scripts/test-container.sh" />
+    <File Path="Deployment/Scripts/deploy.sh" />
+    <File Path="Deployment/Scripts/generate-compose.sh" />
+    <File Path="Deployment/Scripts/run-as-agent.sh" />
+    <File Path="Deployment/Scripts/start-harness.sh" />
+    <File Path="Deployment/Scripts/stop-run.sh" />
+    <File Path="Deployment/Scripts/test-container.sh" />
   </Folder>
   <Folder Name="/Deployment/Templates/">
     <File Path="Deployment/Templates/build.yaml" />

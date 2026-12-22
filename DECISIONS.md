@@ -36,6 +36,6 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 ## Operations
 
 - **There is no test environment.** A second running harness would compete for the same tickets.
-- **Settings lists live only in `config/harness.json`.** .NET merges two lists entry by entry.
+- **Settings lists live only in `Configuration/harness.json`.** .NET merges two lists entry by entry.
 - **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.
 - **HTTP retries are limited to safe methods,** so a comment or pull request is never created twice.

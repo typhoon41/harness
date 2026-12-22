@@ -12,7 +12,7 @@ services:
     volumes:
       - type: "bind"
         target: "/config"
-        source: "${HARNESS_CONFIG:-./config}"
+        source: "${HARNESS_CONFIG:-./Configuration}"
         read_only: true
       - type: "volume"
         target: "/data/harness"

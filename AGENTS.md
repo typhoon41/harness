@@ -10,7 +10,7 @@ dotnet build GMForce.AI.Harness.Ci.slnf                    # everything but the 
 dotnet test GMForce.AI.Harness.Tests                       # needs git
 npm run lint && npm test && npm run build       # in GMForce.AI.Harness.App
 aspire run                                      # the container with the Aspire dashboard
-bash Deployment/scripts/generate-compose.sh     # after every change in GMForce.AI.Harness.Host; CI compares the result
+bash Deployment/Scripts/generate-compose.sh     # after every change in GMForce.AI.Harness.Host; CI compares the result
 dotnet ef migrations add <Name> --project GMForce.AI.Harness.Infrastructure --startup-project GMForce.AI.Harness.Api --output-dir Persistence/Migrations
 ```
 
@@ -20,7 +20,7 @@ GitHub. It takes about five minutes and needs no token:
 ```bash
 docker build -f Deployment/Dockerfile -t harness:dev .
 docker build -f GMForce.AI.Harness.StandIn/Dockerfile -t harness-stand-in:dev .
-bash Deployment/scripts/test-container.sh harness:dev harness-stand-in:dev
+bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev
 ```
 
 With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:18080>.

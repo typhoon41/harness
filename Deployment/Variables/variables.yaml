@@ -5,7 +5,7 @@ variables:
   value: 0.1
 - name: image
   value: ghcr.io/typhoon41/harness
-# The folder on the server with config/harness.json. The deployment writes docker-compose.yaml and .env into it.
+# The folder on the server with Configuration/harness.json. The deployment writes docker-compose.yaml and .env into it.
 - name: deploymentFolder
   value: /opt/harness
 - name: dotnetVersion

@@ -9,7 +9,7 @@ TestResults/
 .env
 .env.*
 !.env.example
-config/harness.json
+Configuration/harness.json
 data/
 logs/
 .claude/worktrees/
