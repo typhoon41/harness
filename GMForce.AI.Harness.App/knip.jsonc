@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Knip doesn't follow the sass command of build:style, and finds eslint.config.js only when package.json lists eslint.
+  "entry": ["src/styles/main.scss", "eslint.config.js"],
+  "stylelint": true,
+  // ESLint and Stylelint arrive through the shared @typhoon41 configurations, so package.json doesn't list them.
+  "ignoreBinaries": ["eslint", "stylelint"],
+  "ignoreDependencies": [
+    "eslint",
+    // Reached through the --load-path of build:style, as 'scss-solutions/...'.
+    "@typhoon41/scss-solutions"
+  ]
+}
