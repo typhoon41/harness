@@ -27,4 +27,8 @@
         <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
         <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- Pinned only for a security fix (GHSA-r5w3-c3gf-w53h). Try removing it when Aspire is upgraded. -->
+        <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+    </ItemGroup>
 </Project>
