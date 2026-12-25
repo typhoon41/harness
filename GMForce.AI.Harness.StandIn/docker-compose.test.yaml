@@ -4,6 +4,8 @@ services:
     depends_on:
       stand-in:
         condition: "service_started"
+    environment:
+      Harness__Tickets__Source: "${TICKET_SOURCE}"
     restart: "no"
     ports: !override
       - "127.0.0.1:${HARNESS_TEST_PORT:-18080}:8080"
@@ -11,7 +13,8 @@ services:
     image: "${STAND_IN_IMAGE}"
     environment:
       Tokens__Claude: "${CLAUDE_OAUTH_TOKEN}"
-      Tokens__AzureBoards: "${AZURE_DEVOPS_TOKEN}"
+      TicketSource: "${TICKET_SOURCE}"
+      Tokens__Tickets: "${TICKETS_TOKEN}"
       Tokens__GitHub: "${GITHUB_TOKEN}"
     networks:
       - "aspire"

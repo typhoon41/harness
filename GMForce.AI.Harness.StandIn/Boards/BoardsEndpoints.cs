@@ -10,7 +10,7 @@ internal static class BoardsEndpoints
 
     public static void MapBoards(this WebApplication application)
     {
-        var expected = $"Basic {Convert.ToBase64String(Encoding.UTF8.GetBytes($":{application.Configuration["Tokens:AzureBoards"]}"))}";
+        var expected = $"Basic {Convert.ToBase64String(Encoding.UTF8.GetBytes($":{application.Configuration["Tokens:Tickets"]}"))}";
         var items = application.MapGroup("/organisation/{project}/_apis/wit");
         // The real service answers a refused token with a sign-in page.
         _ = items.AddEndpointFilter(async (context, next) =>

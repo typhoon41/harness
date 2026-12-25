@@ -19,9 +19,15 @@
     "AzureBoards": {
       "Url": "http://stand-in:8080/organisation",
       "Project": "Some project",
-      "ReadyTag": "agent ready",
       "IgnoredStates": [ "Closed" ],
       "TextFields": [ "System.Description" ]
+    },
+    "Jira": {
+      "Url": "http://stand-in:8080",
+      "Project": "PLAY",
+      "Email": "somebody@company.example",
+      "IgnoredStates": [ "Done" ],
+      "TextFields": [ "description" ]
     },
     "GitHub": { "ApiUrl": "http://stand-in:8080" },
     "Repository": {
@@ -32,7 +38,7 @@
       "VerificationCommands": [
         "test \"$(id -un)\" = agent",
         "! env | grep -i stand-in-secret",
-        "for attempt in $(seq 100); do if cat /proc/[0-9]*/environ 2>/dev/null | tr '\\0' '\\n' | grep -E 'stand-in-secret-(boards|github)'; then exit 1; fi; sleep 0.05; done",
+        "for attempt in $(seq 100); do if cat /proc/[0-9]*/environ 2>/dev/null | tr '\\0' '\\n' | grep -E 'stand-in-secret-(tickets|github)'; then exit 1; fi; sleep 0.05; done",
         "! ls /data/harness 2>/dev/null",
         "! touch /data/mirror/planted 2>/dev/null",
         "! setpriv --reuid=harness true 2>/dev/null",

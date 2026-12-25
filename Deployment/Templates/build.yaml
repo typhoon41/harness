@@ -56,7 +56,8 @@ jobs:
       set -e
       docker build --file Deployment/Dockerfile --tag "$(candidate)" .
       docker build --file GMForce.AI.Harness.StandIn/Dockerfile --tag "$(standIn)" .
-      bash Deployment/Scripts/test-container.sh "$(candidate)" "$(standIn)"
+      bash Deployment/Scripts/test-container.sh "$(candidate)" "$(standIn)" AzureBoards
+      bash Deployment/Scripts/test-container.sh "$(candidate)" "$(standIn)" Jira
     displayName: Build the image and run it against stand-ins
 
   - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:

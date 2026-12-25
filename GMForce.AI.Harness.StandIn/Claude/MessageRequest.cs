@@ -1,10 +1,11 @@
 ﻿using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using GMForce.AI.Harness.StandIn.Scenario;
 
 namespace GMForce.AI.Harness.StandIn.Claude;
 
 /// <summary>A request to Claude's messages API, read for the assignment it belongs to and how far that one has come.</summary>
-internal sealed class MessageRequest
+internal sealed partial class MessageRequest
 {
     private const string TicketMarker = "<ticket>";
     private const string RepairMarker = "cannot be published yet";
@@ -21,7 +22,11 @@ internal sealed class MessageRequest
         Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => text.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
         IsReadiness = text.Contains(ReadinessMarker, StringComparison.Ordinal);
         IsRepair = text.Contains(RepairMarker, StringComparison.Ordinal);
+        Reference = RequestedReference.Match(text).Groups[1].Value;
     }
+
+    /// <summary>What the assignment wants every commit to mention.</summary>
+    public string Reference { get; }
 
     public string Model { get; }
 
@@ -40,4 +45,7 @@ internal sealed class MessageRequest
     private static string TextOf(JsonObject message) => message["content"] is JsonArray blocks
         ? string.Join('\n', blocks.Select(block => block?["text"]?.ToString()))
         : message["content"]?.ToString() ?? "";
+
+    [GeneratedRegex("every commit: `([^`]+)`")]
+    private static partial Regex RequestedReference { get; }
 }

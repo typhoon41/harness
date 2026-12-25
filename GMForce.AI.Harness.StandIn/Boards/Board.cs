@@ -3,10 +3,20 @@ using GMForce.AI.Harness.StandIn.Scenario;
 
 namespace GMForce.AI.Harness.StandIn.Boards;
 
-internal sealed class Board
+internal sealed class Board(IConfiguration configuration)
 {
+    public const string JiraProject = "PLAY";
+    private const string Jira = "Jira";
     private readonly ConcurrentDictionary<int, PlayedWorkItem> _items = new(Rehearsal.All.ToDictionary(
         rehearsal => rehearsal.Id, rehearsal => new PlayedWorkItem(rehearsal.Id, rehearsal.Title, rehearsal.Tags, 1, [])));
+
+    private bool IsJira => configuration["TicketSource"] == Jira;
+
+    /// <summary>What the tracker under test calls the ticket.</summary>
+    public string NameOf(Rehearsal rehearsal) => IsJira ? $"{JiraProject}-{rehearsal.Id}" : $"{rehearsal.Id}";
+
+    /// <summary>How commits and pull requests have to mention the ticket.</summary>
+    public string ReferenceTo(Rehearsal rehearsal) => IsJira ? NameOf(rehearsal) : $"AB#{rehearsal.Id}";
 
     /// <summary>Like the real tag search, this also finds longer tags that contain the words.</summary>
     public IEnumerable<PlayedWorkItem> Tagged(string words) =>
@@ -25,6 +35,8 @@ internal sealed class Board
         Change(id, item => item with { Tags = tags });
         return true;
     }
+
+    public void Untag(int id, string tag) => Change(id, item => item.Without(tag));
 
     private void Change(int id, Func<PlayedWorkItem, PlayedWorkItem> change) =>
         _items.AddOrUpdate(id, _ => throw new KeyNotFoundException(), (_, item) => change(item) with { Revision = item.Revision + 1 });
