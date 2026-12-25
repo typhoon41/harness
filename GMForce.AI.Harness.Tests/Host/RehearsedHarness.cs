@@ -2,6 +2,7 @@
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Configuration;
 using GMForce.AI.Harness.Infrastructure.Persistence;
@@ -21,14 +22,15 @@ internal sealed class RehearsedHarness : IAsyncDisposable
     private readonly AutofacServiceProvider _services;
 
     public RehearsedHarness(params IEnumerable<KeyValuePair<string, string?>> settings)
-        : this(Directory.CreateTempSubdirectory("harness-"), true, settings)
+        : this(Directory.CreateTempSubdirectory("harness-"), true, Tracker.AzureBoards, settings)
     {
     }
 
-    private RehearsedHarness(DirectoryInfo folder, bool ownsFolder, IEnumerable<KeyValuePair<string, string?>> settings)
+    private RehearsedHarness(DirectoryInfo folder, bool ownsFolder, Tracker tracker, IEnumerable<KeyValuePair<string, string?>> settings)
     {
         _folder = folder;
         _ownsFolder = ownsFolder;
+        Tracker = tracker;
         Tickets = FakedTickets.On(Board);
         var builder = new ContainerBuilder();
         builder.Populate(new ServiceCollection().AddLogging()
@@ -42,6 +44,8 @@ internal sealed class RehearsedHarness : IAsyncDisposable
     }
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2030, 1, 1, 12, 0, 0, TimeSpan.Zero));
+
+    public Tracker Tracker { get; }
 
     /// <summary>The tickets as people see them, by id.</summary>
     public ConcurrentDictionary<string, Ticket> Board { get; } = new();
@@ -59,9 +63,12 @@ internal sealed class RehearsedHarness : IAsyncDisposable
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
     /// <summary>A second harness on the same database and clock, as after a restart of the container.</summary>
-    public RehearsedHarness Restarted()
+    public RehearsedHarness Restarted() => RestartedOn(Tracker);
+
+    /// <summary>Like <see cref="Restarted"/>, after somebody changed the ticket source in the settings.</summary>
+    public RehearsedHarness RestartedOn(Tracker tracker)
     {
-        var result = new RehearsedHarness(_folder, false, []);
+        var result = new RehearsedHarness(_folder, false, tracker, []);
         result.Clock.SetUtcNow(Clock.GetUtcNow());
         return result;
     }

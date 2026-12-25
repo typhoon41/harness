@@ -1,6 +1,5 @@
 ﻿using Autofac;
 using GMForce.AI.Harness.Api.Security;
-using GMForce.AI.Harness.Infrastructure.AzureBoards;
 using GMForce.AI.Harness.Infrastructure.Claude;
 using GMForce.AI.Harness.Infrastructure.Configuration;
 using GMForce.AI.Harness.Infrastructure.Errors;
@@ -8,6 +7,7 @@ using GMForce.AI.Harness.Infrastructure.Git;
 using GMForce.AI.Harness.Infrastructure.GitHub;
 using GMForce.AI.Harness.Infrastructure.Persistence;
 using GMForce.AI.Harness.Infrastructure.Processes;
+using GMForce.AI.Harness.Infrastructure.Tickets;
 using GMForce.AI.Harness.Services.Scheduling;
 using GMForce.Bricks.Initialization.Injection;
 using GMForce.Bricks.Initialization.Injection.Modules;
@@ -47,7 +47,7 @@ internal static class HarnessHost
         _ = container.RegisterModule(new ServicesModule(settings));
         _ = container.RegisterModule(new WorkspaceModule(settings));
         _ = container.RegisterModule(new ClaudeModule(settings));
-        _ = container.RegisterModule(new AzureBoardsModule(settings));
+        _ = container.RegisterModule(new TicketsModule(settings));
         _ = container.RegisterModule(new GitHubModule(settings));
         _ = container.RegisterModule<PersistenceModule>();
         _ = container.RegisterModule<FiltersModule>();

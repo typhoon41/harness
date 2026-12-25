@@ -15,7 +15,7 @@ partial class HarnessContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218133401_Initial";
+    public override string LastMigrationId => "20261224231956_AddTracker";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -43,6 +43,9 @@ partial class HarnessContextModelSnapshot : ModelSnapshot
                 b.Property<string>("TicketId")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<int>("Tracker")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
 

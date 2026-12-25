@@ -34,10 +34,20 @@
         "Bash(npx *)"
       ]
     },
+    "Tickets": {
+      "Source": "AzureBoards",
+      "ReadyLabel": "Agent-Ready"
+    },
+    "Jira": {
+      "Url": "",
+      "Project": "",
+      "Email": "",
+      "IgnoredStates": [ "Done", "Closed", "Resolved" ],
+      "TextFields": [ "description" ]
+    },
     "AzureBoards": {
       "Url": "",
       "Project": "",
-      "ReadyTag": "agent ready",
       "IgnoredStates": [ "Resolved", "Closed", "Done", "Removed" ],
       "TextFields": [
         "System.Description",

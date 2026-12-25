@@ -17,6 +17,15 @@ public class SettingsReader(IConfiguration configuration)
         return result;
     }
 
+    /// <summary>A setting under its old name would be ignored in silence, and the harness would look for the wrong tickets.</summary>
+    public void RefuseMoved(string setting, string replacement)
+    {
+        if (configuration[setting] is not null)
+        {
+            _problems.Add($"{setting} is now {replacement}. Move the value there and remove the old setting.");
+        }
+    }
+
     public void Complete()
     {
         if (_problems.Count > 0)

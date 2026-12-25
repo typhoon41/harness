@@ -1,9 +1,9 @@
 ﻿using System.Net;
 using System.Text.RegularExpressions;
 
-namespace GMForce.AI.Harness.Infrastructure.AzureBoards;
+namespace GMForce.AI.Harness.Infrastructure.Tickets;
 
-/// <summary>Azure Boards keeps long fields as HTML. A model reads the text as well without the markup.</summary>
+/// <summary>Trackers return long fields as HTML. A model reads the text as well without the markup.</summary>
 public static partial class PlainText
 {
     public static string Of(string html)

@@ -5,7 +5,7 @@ jobs:
     name: Production
     resourceType: virtualMachine
   variables:
-  # ClaudeOAuthToken, AzureDevOpsToken and GitHubToken, all secret.
+  # ClaudeOAuthToken, TicketsToken and GitHubToken, all secret.
   - group: Production
   strategy:
     runOnce:
@@ -18,5 +18,5 @@ jobs:
           # Secret variables reach a script only when they are named here.
           env:
             CLAUDE_OAUTH_TOKEN: $(ClaudeOAuthToken)
-            AZURE_DEVOPS_TOKEN: $(AzureDevOpsToken)
+            TICKETS_TOKEN: $(TicketsToken)
             GITHUB_TOKEN: $(GitHubToken)

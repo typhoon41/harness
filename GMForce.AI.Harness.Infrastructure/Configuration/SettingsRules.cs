@@ -20,6 +20,9 @@ public static class SettingsRules
         rule.Must(address => address is { IsAbsoluteUri: true, UserInfo: "" })
             .WithMessage("must be a full address without a user name or token in it.");
 
+    public static IRuleBuilderOptions<T, string> NamesTicket<T>(this IRuleBuilder<T, string> rule) =>
+        rule.Must(pattern => pattern.Contains("{id}", StringComparison.Ordinal)).WithMessage("must contain {id}.");
+
     public static IRuleBuilderOptions<T, string> Pattern<T>(this IRuleBuilder<T, string> rule) =>
         rule.Must(IsPattern).WithMessage("must be a valid regular expression.");
 
