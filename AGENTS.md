@@ -14,13 +14,14 @@ bash Deployment/Scripts/generate-compose.sh     # after every change in GMForce.
 dotnet ef migrations add <Name> --project GMForce.AI.Harness.Infrastructure --startup-project GMForce.AI.Harness.Api --output-dir Persistence/Migrations
 ```
 
-The container test runs the real image and the real Claude Code against stand-ins for Claude's API, Azure Boards and
-GitHub. It takes about five minutes and needs no token:
+The container test runs the real image and the real Claude Code against stand-ins for Claude's API, the ticket
+source and GitHub. It takes about five minutes for each source and needs no token:
 
 ```bash
 docker build -f Deployment/Dockerfile -t harness:dev .
 docker build -f GMForce.AI.Harness.StandIn/Dockerfile -t harness-stand-in:dev .
-bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev
+bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev AzureBoards
+bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev Jira
 ```
 
 With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:18080>.
@@ -31,7 +32,7 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 |---|---|
 | `GMForce.AI.Harness.Domain` | Models with the rules (`TicketRun`, `ChangeSet`, `UsagePause`) and the contracts |
 | `GMForce.AI.Harness.Services` | Polling, the run's steps, guardrails, the usage pause |
-| `GMForce.AI.Harness.Infrastructure` | Claude Code, git, GitHub, Azure Boards, SQLite, settings; one Autofac module each |
+| `GMForce.AI.Harness.Infrastructure` | Claude Code, git, GitHub, Azure Boards, Jira, SQLite, settings; one Autofac module each |
 | `GMForce.AI.Harness.Api` | Host, controller, prompts and comment texts (`Prompts/`) |
 | `GMForce.AI.Harness.App` | Status page in TypeScript and SCSS; only the image contains its build |
 | `GMForce.AI.Harness.Host` | Aspire host, the single definition of the container |

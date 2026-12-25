@@ -9,7 +9,13 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
 - **An edited ticket is checked again,** so Claude implements only text that was checked.
-- **Other ticket systems are a contract, not code.** `ITicketSource` is the seam; only Azure Boards is implemented.
+- **One tracker at a time, chosen by a setting.** Azure Boards and Jira Cloud are implemented; `ITicketSource` is the seam
+  for others. Both share one token setting, so switching never leaves an unused secret behind.
+- **A run belongs to the tracker its ticket came from.** After a switch it waits instead of failing, because Jira also
+  accepts bare numbers and an old id could reach an unrelated ticket.
+- **Jira's token is confirmed before every search.** Jira answers a refused token with an empty search and `404`, which would
+  look like "no tickets" and "ticket deleted".
+- **Settings that moved stop the start.** Ignoring an old flag setting would silently pick up nothing.
 - **The harness opens normal pull requests and never merges.** Model reviews are planned, not missing.
 
 ## Claude Code
@@ -25,7 +31,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Isolation
 
-- **Two Linux users.** Only `harness` has the Azure DevOps and GitHub tokens; Claude and all project commands run as
+- **Two Linux users.** Only `harness` has the tickets and GitHub tokens; Claude and all project commands run as
   `agent`. The container starts as root and uses `setpriv`, so it needs `SETUID` and `SETGID` and no other capability.
 - **Two clones.** The harness pushes from its own mirror and takes finished commits as a bundle, so git settings or hooks
   written by generated code never run next to a token.

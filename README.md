@@ -1,7 +1,8 @@
 # Harness
 
-Harness takes tickets flagged as `agent ready`, has a model check that they really are, implements them in parallel with
-Claude Code, and opens pull requests. It runs in one Linux container, in Docker Desktop and on a server alike.
+Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready,
+implements them in parallel with Claude Code, and opens pull requests. It runs in one Linux container, in Docker Desktop and
+on a server alike.
 
 ```
 flagged ticket -> readiness check -> own worktree and branch -> Claude implements and commits
@@ -26,17 +27,17 @@ When the Claude allowance is spent, all runs wait for the reset and then continu
 You need Docker Desktop (running), the .NET 11 SDK, the [Aspire CLI](https://aspire.dev) 17, and Claude Code to create
 the token. The harness itself never uses your local Claude.
 
-1. Copy `Configuration/harness.example.json` to `Configuration/harness.json` (git ignores it) and fill in `AzureBoards:Url`,
-   `AzureBoards:Project` and `Repository:Url`. Add the commands that prove a change in your repository to
-   `SetupCommands` and `VerificationCommands`.
+1. Copy `Configuration/harness.example.json` to `Configuration/harness.json` (git ignores it). Set `Tickets:Source` to
+   `AzureBoards` or `Jira`, fill in that tracker's section and `Repository:Url`, and add the commands that prove a change in
+   your repository to `SetupCommands` and `VerificationCommands`.
 2. Create the three tokens below.
 3. Run `aspire run`. The dashboard asks for the tokens and can keep them in .NET user secrets, outside the repository.
-4. Open <http://localhost:8080> and tag a ticket with `agent ready`.
+4. Open <http://localhost:8080> and label a ticket with `Agent-Ready`.
 
 | Parameter | Token | Permissions |
 |---|---|---|
 | `claude-oauth-token` | `claude setup-token`, run in your own terminal | Your Claude subscription |
-| `azure-devops-token` | Azure DevOps personal access token | Work Items: read and write |
+| `tickets-token` | Azure DevOps personal access token, or a [Jira API token](docs/ticket-sources.md#the-jira-token) | Read and change tickets |
 | `github-token` | Fine-grained GitHub token for the one repository | Contents and Pull requests: read and write |
 
 Without Aspire, Docker alone is enough:
@@ -59,7 +60,8 @@ and is named in the log. Values are never printed.
 | `Models` | Model and effort for the readiness check and for the implementation |
 | `Claude:ReadinessTools`, `Claude:ImplementationTools` | What Claude may use besides commands that only read. Anything else is refused |
 | `Claude:RequiredPlugins` | Plugins that must be installed, or the harness does not start |
-| `AzureBoards:ReadyTag` | The flag |
+| `Tickets:Source` | `AzureBoards` or `Jira`. [How to switch](docs/ticket-sources.md) |
+| `Tickets:ReadyLabel` | The label or tag that flags a ticket |
 | `Repository:ProtectedPaths` | Files no ticket may change |
 | `Repository:CommitPattern` | What commit and pull request titles must match |
 | `UsagePause` | When to try again if Claude does not say when the allowance resets |
@@ -69,7 +71,7 @@ Lists are only in `harness.json`, because .NET would merge two lists entry by en
 
 ## Security
 
-- Two users share the container. The harness holds the Azure DevOps and GitHub tokens. Claude and your build commands run
+- Two users share the container. The harness holds the tickets and GitHub tokens. Claude and your build commands run
   as `agent`, which cannot read the harness's files or environment and cannot become another user.
 - The harness pushes from its own copy of the repository. Nothing the agent configures in git runs next to a token.
 - **The Claude token is different.** Claude Code needs it, and it runs as `agent`. Claude Code does not hand it to the
@@ -88,7 +90,7 @@ if the new one does not become healthy. Set it up once:
 
 1. Change the names in `Deployment/Variables/variables.yaml` to yours.
 2. Service connections: `github-connection` (GitHub) and `registry-connection` (Docker registry, allowed to push).
-3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `AzureDevOpsToken` and `GitHubToken`; variable group
+3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `TicketsToken` and `GitHubToken`; variable group
    `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
    `application-release` with an exclusive lock. Create both before the first run on `main`, because Azure DevOps creates
@@ -97,7 +99,7 @@ if the new one does not become healthy. Set it up once:
    container reads that file as another user, so it must be readable for everybody; it contains no secrets. A private
    image also needs `docker login` there.
 
-Do not run two harnesses on the same flag. Give your machine and the server different tags.
+Do not run two harnesses on the same flag. Give your machine and the server different labels.
 
 ## Code analysis
 
@@ -114,14 +116,15 @@ The findings are on GitHub under Security, and in the summary of each run.
 
 ## Other ticket systems and repositories
 
-Implement `ITicketSource` or `IPullRequestPublisher`, register it in an Autofac module of its own, and use that module in
-`HarnessHost` instead of `AzureBoardsModule` or `GitHubModule`.
+Azure Boards and Jira Cloud are [a setting](docs/ticket-sources.md). For another ticket system, implement `ITicketSource`
+in an Autofac module of its own, add the system to `Tracker`, and select the module in `TicketsModule`. For another code
+host, implement `IPullRequestPublisher` and use its module in `HarnessHost` instead of `GitHubModule`.
 
 Projects with other build tools need them in the image: start your own Dockerfile with `FROM` this image.
 
 ## Good to know
 
-- Azure DevOps usually sends no mail about changes made with your own account. Use a separate account for the token if you
+- Trackers usually send no mail about changes made with your own account. Use a separate account for the token if you
   want to be notified about returned tickets. The status page shows them as well.
 - A failed run keeps its worktree until you retry it on the status page.
 
