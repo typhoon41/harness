@@ -1,6 +1,12 @@
 # "github-connection" in azure-pipelines.yml and the names of environments are literals there, because Azure DevOps
 # resolves them before it reads variables.
 variables:
+# Every run builds the image and tests it. true also stores it in the registry, for each build of main.
+- name: publishImage
+  value: false
+# true deploys each build of main and creates its GitHub release. It publishes the image as well.
+- name: deployToProduction
+  value: false
 - name: applicationVersion
   value: 0.1
 - name: image
