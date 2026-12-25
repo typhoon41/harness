@@ -43,7 +43,7 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
     {
         var prefix = $"agent/{board.NameOf(rehearsal)}-";
         var reference = board.ReferenceTo(rehearsal);
-        var opened = pullRequests.Opened.Where(pullRequest => pullRequest.Head.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        var opened = pullRequests.Opened.Where(candidate => candidate.Head.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
         if (opened is not [{ Draft: false } pullRequest] || !pullRequest.Body.StartsWith($"{reference}\n", StringComparison.Ordinal))
         {
             yield return $"'{rehearsal.Title}' needs exactly one pull request that mentions the ticket.";

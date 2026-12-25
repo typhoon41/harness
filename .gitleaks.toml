@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The SonarQube Cloud project key is a public identifier, not a credential"
+targetRules = ["generic-api-key"]
+regexes = ['''^typhoon41_harness$''']

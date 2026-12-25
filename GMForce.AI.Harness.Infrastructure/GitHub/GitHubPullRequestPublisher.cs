@@ -27,7 +27,8 @@ public class GitHubPullRequestPublisher(IHttpClientFactory clients, GitHubSettin
     private async Task<JsonElement> Send(HttpMethod method, string query, HttpContent? content, CancellationToken cancellationToken)
     {
         var address = $"{settings.ApiUrl?.AbsoluteUri.TrimEnd('/')}/repos/{Repository()}/pulls{query}";
-        using var request = new HttpRequestMessage(method, address) { Content = content };
+        using var request = new HttpRequestMessage(method, address);
+        request.Content = content;
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.Token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("Harness", "1.0"));

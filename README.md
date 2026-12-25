@@ -110,9 +110,12 @@ reports. Set it up once, as the
 1. On GitHub, turn on CodeQL's default setup, secret scanning and push protection for the repository.
 2. Create a fine-grained GitHub token for the repository with "Code scanning alerts: read and write", and store it as the
    secret `GitHubSarifToken` in a variable group `code-analysis`.
-3. Create a pipeline from the file, run it once by hand, and permit it to use the variable group.
+3. In SonarQube Cloud, turn off Automatic Analysis for the project, because it rejects an analysis from a pipeline. Create
+   the service connection `SonarCloud` in Azure DevOps. In your own copy, change the two names under `sonarCloud` in the
+   file, or remove that part.
+4. Create a pipeline from the file, run it once by hand, and permit it to use the variable group and the connection.
 
-The findings are on GitHub under Security, and in the summary of each run.
+The findings are on GitHub under Security, in SonarQube Cloud, and in the summary of each run.
 
 ## Other ticket systems and repositories
 

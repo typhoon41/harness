@@ -51,7 +51,8 @@ public class JiraClient
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string address, HttpContent? content, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(method, address) { Content = content };
+        using var request = new HttpRequestMessage(method, address);
+        request.Content = content;
         return await _client.SendAsync(request, cancellationToken);
     }
 

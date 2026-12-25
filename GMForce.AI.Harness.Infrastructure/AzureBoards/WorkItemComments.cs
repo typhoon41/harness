@@ -27,7 +27,7 @@ public class WorkItemComments(AzureBoardsClient client)
     private async Task<IReadOnlyList<TicketComment>> All(string ticketId, CancellationToken cancellationToken)
     {
         List<TicketComment> result = [];
-        string? next = "";
+        var next = "";
         while (next is not null)
         {
             var page = await client.Get($"workItems/{ticketId}/comments?order=asc&$top=200{next}&{Version}", cancellationToken);

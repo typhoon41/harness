@@ -43,7 +43,7 @@ public class JiraTicketSource(JiraClient client, IssueComments comments, JiraSet
     {
         var query = $"project = {Quoted(settings.Project)} AND labels = {Quoted(tickets.ReadyLabel)} ORDER BY created ASC";
         List<string> result = [];
-        string? next = "";
+        var next = "";
         while (next is not null)
         {
             var page = await client.Get($"search/jql?jql={Uri.EscapeDataString(query)}&fields=summary&maxResults=100{next}", cancellationToken)
