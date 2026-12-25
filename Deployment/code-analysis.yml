@@ -35,3 +35,10 @@ stages:
       path: GMForce.AI.Harness.App
       version: 26.x
       coverageCommand: npm run test:coverage
+    # The free SonarQube Cloud plan answers 403 for any branch but main, which fails the quality gate step.
+    ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+      sonarCloud:
+        organization: typhoon41
+        projectKey: typhoon41_harness
+        # Without it the scan starts above both checkouts: no Git history, and toolkit and node_modules included.
+        properties: sonar.projectBaseDir=$(System.DefaultWorkingDirectory)
