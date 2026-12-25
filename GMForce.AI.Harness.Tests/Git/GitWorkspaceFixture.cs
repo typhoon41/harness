@@ -73,7 +73,7 @@ internal sealed class GitWorkspaceFixture
 
         var again = await _repositories.Workspace.Prepare(worktree.RunId, "agent/4", Cancellation);
 
-        Directory.GetFiles(again.Folder).Select(Path.GetFileName).ToArray().ShouldEqual([".git", "README.md"]);
+        Directory.GetFiles(again.Folder).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray().ShouldEqual([".git", "README.md"]);
     }
 
     [Test]

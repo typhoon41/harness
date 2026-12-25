@@ -36,20 +36,22 @@ stages:
 
 # There is no test environment: a second running harness would compete for the same tickets.
 # Production approval is an "Approvals and checks" rule on the Production environment in Azure DevOps.
-- stage: DeployToProduction
-  displayName: Deploy to Production
-  dependsOn: Build
-  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-  jobs:
-  - template: Templates/deploy.yaml
-  - deployment: Release
-    displayName: GitHub release
-    dependsOn: Production
-    environment: application-release
-    variables:
-    - group: release-secrets
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - template: release/templates/steps/release-application.yml@toolkit
+# Azure DevOps looks for the variable groups before a run starts, so the stage is left out, not only skipped.
+- ${{ if eq(variables['deployToProduction'], 'true') }}:
+  - stage: DeployToProduction
+    displayName: Deploy to Production
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+    - template: Templates/deploy.yaml
+    - deployment: Release
+      displayName: GitHub release
+      dependsOn: Production
+      environment: application-release
+      variables:
+      - group: release-secrets
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+            - template: release/templates/steps/release-application.yml@toolkit
