@@ -1,18 +1,19 @@
 #!/bin/bash
 # Runs the built image against the stand-in and waits until every ticket of the scenario ended as expected.
-# Usage: test-container.sh <harness image> <stand-in image>
+# Usage: test-container.sh <harness image> <stand-in image> [AzureBoards|Jira]
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export HARNESS_IMAGE="$1"
 export STAND_IN_IMAGE="$2"
+export TICKET_SOURCE="${3:-AzureBoards}"
 export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/Configuration"
 export CLAUDE_OAUTH_TOKEN="stand-in-secret-claude"
-export AZURE_DEVOPS_TOKEN="stand-in-secret-boards"
+export TICKETS_TOKEN="stand-in-secret-tickets"
 export GITHUB_TOKEN="stand-in-secret-github"
 
 compose() {
-    docker compose --project-name harness-test --file "$root/Deployment/docker-compose.yaml" \
+    docker compose --project-name "harness-test-${TICKET_SOURCE,,}" --file "$root/Deployment/docker-compose.yaml" \
         --file "$root/GMForce.AI.Harness.StandIn/docker-compose.test.yaml" "$@"
 }
 
@@ -73,4 +74,4 @@ if [[ "$answer" != 400 && "$answer" != 403 ]]; then
     echo "A request from another website was answered with $answer." >&2
     exit 1
 fi
-echo "The scenario passed."
+echo "The scenario passed with $TICKET_SOURCE."

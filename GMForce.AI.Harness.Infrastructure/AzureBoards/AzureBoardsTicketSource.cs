@@ -1,9 +1,14 @@
 ﻿using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Infrastructure.Tickets;
 
 namespace GMForce.AI.Harness.Infrastructure.AzureBoards;
 
-public class AzureBoardsTicketSource(AzureBoardsClient client, WorkItemComments comments, AzureBoardsSettings settings) : ITicketSource
+public class AzureBoardsTicketSource(
+    AzureBoardsClient client,
+    WorkItemComments comments,
+    AzureBoardsSettings settings,
+    TicketSettings tickets) : ITicketSource
 {
     private const string Version = "api-version=7.1";
     private const int MostRemovals = 5;
@@ -13,7 +18,7 @@ public class AzureBoardsTicketSource(AzureBoardsClient client, WorkItemComments 
         // The tag operator also finds longer tags that contain the words, so every ticket is checked again below.
         var query = $"""
             SELECT [System.Id] FROM WorkItems
-            WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS '{settings.ReadyTag.Replace("'", "''", StringComparison.Ordinal)}'
+            WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS '{tickets.ReadyLabel.Replace("'", "''", StringComparison.Ordinal)}'
             ORDER BY [System.CreatedDate]
             """;
         var answer = await client.Post($"wiql?{Version}", new { query }, cancellationToken)
@@ -57,5 +62,5 @@ public class AzureBoardsTicketSource(AzureBoardsClient client, WorkItemComments 
         }, cancellationToken) is not null;
 
     private async Task<WorkItem?> Read(string ticketId, CancellationToken cancellationToken) =>
-        await client.Get($"workitems/{ticketId}?{Version}", cancellationToken) is { } content ? new WorkItem(content, settings) : null;
+        await client.Get($"workitems/{ticketId}?{Version}", cancellationToken) is { } content ? new WorkItem(content, settings, tickets) : null;
 }

@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using GMForce.AI.Harness.Infrastructure.AzureBoards;
+using GMForce.AI.Harness.Infrastructure.Tickets;
 using GMForce.AI.Harness.Tests.AzureBoards.Sources;
 using GMForce.AI.Harness.Tests.Host;
 
@@ -11,7 +12,6 @@ internal sealed class WorkItemFixture
     {
         Url = new Uri("https://boards.example/organisation"),
         Project = "Some project",
-        ReadyTag = "agent ready",
         ReferencePattern = "AB#{id}",
         IgnoredStates = ["Closed"],
         TextFields = ["System.Description"]
@@ -30,7 +30,7 @@ internal sealed class WorkItemFixture
     {
         var item = Item("agent ready", "New", """<div>Use&nbsp;blue:</div><ul><li>one<li>two &lt;b&gt;</ul><a href="https://example.com">here</a>""");
 
-        var ticket = item.ToTicket([new WorkItemComment("Somebody", "<p>Agreed.</p>")]);
+        var ticket = item.ToTicket([new TicketComment("Somebody", "<p>Agreed.</p>")]);
 
         ticket.Text().ReplaceLineEndings("\n").ShouldEqual(
             "# Add a button\n\n## Description\nUse blue:\n\n- one\n- two <b>\nhere (https://example.com)\n\n## Comment by Somebody\nAgreed.\n");
@@ -47,5 +47,5 @@ internal sealed class WorkItemFixture
             ["System.State"] = state,
             ["System.Description"] = description
         }
-    }), Settings);
+    }), Settings, new TicketSettings { ReadyLabel = "agent ready" });
 }

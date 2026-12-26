@@ -11,9 +11,6 @@ public class AzureBoardsSettings
 
     public string Project { get; init; } = "";
 
-    /// <summary>Only tickets with this tag are ever touched.</summary>
-    public string ReadyTag { get; init; } = "";
-
     /// <summary>How commits and pull requests mention a ticket.</summary>
     public string ReferencePattern { get; init; } = "";
 
@@ -21,6 +18,4 @@ public class AzureBoardsSettings
 
     /// <summary>Reference names of the fields that make up the ticket's text, besides its title and comments.</summary>
     public IReadOnlyList<string> TextFields { get; init; } = [];
-
-    public string Token { get; init; } = "";
 }

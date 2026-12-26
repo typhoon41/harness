@@ -3,7 +3,7 @@ services:
     image: "${HARNESS_IMAGE}"
     environment:
       Harness__Claude__OAuthToken: "${CLAUDE_OAUTH_TOKEN}"
-      Harness__AzureBoards__Token: "${AZURE_DEVOPS_TOKEN}"
+      Harness__Tickets__Token: "${TICKETS_TOKEN}"
       Harness__GitHub__Token: "${GITHUB_TOKEN}"
     ports:
       - "127.0.0.1:8080:8080"

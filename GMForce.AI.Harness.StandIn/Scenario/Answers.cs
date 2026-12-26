@@ -5,6 +5,9 @@ namespace GMForce.AI.Harness.StandIn.Scenario;
 /// <summary>Builds the content blocks the played Claude answers with. A relative file name is completed with the working folder.</summary>
 internal static class Answers
 {
+    /// <summary>Stands for the reference the assignment asks for, which differs between trackers.</summary>
+    public const string Reference = "TICKET-REFERENCE";
+
     private const string AnswerTool = "StructuredOutput";
 
     public static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
@@ -16,8 +19,8 @@ internal static class Answers
     public static JsonObject Command(string command) =>
         Tool("Bash", new JsonObject { ["command"] = command, ["description"] = "Rehearsed command" });
 
-    public static JsonObject Commit(string title, int? ticketId) =>
-        Command($"git add -A && git commit -m '{title}'{(ticketId is null ? "" : $" -m 'AB#{ticketId}'")}");
+    public static JsonObject Commit(string title, bool isReferenced) =>
+        Command($"git add -A && git commit -m '{title}'{(isReferenced ? $" -m '{Reference}'" : "")}");
 
     public static JsonObject Implemented(string name) => Tool(AnswerTool, new JsonObject
     {

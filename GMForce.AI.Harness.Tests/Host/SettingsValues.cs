@@ -16,16 +16,20 @@ internal static class SettingsValues
         .AddInMemoryCollection(changes)
         .Build();
 
-    public static IConfiguration Unfilled() => new ConfigurationBuilder()
+    public static IConfiguration Unfilled(string source) => new ConfigurationBuilder()
         .AddJsonFile(Path.Combine(Folder, "appsettings.json"))
         .AddJsonFile(Path.Combine(Folder, "harness.example.json"))
+        .AddInMemoryCollection([KeyValuePair.Create<string, string?>("Harness:Tickets:Source", source)])
         .Build();
 
     private static Dictionary<string, string?> Project => new()
     {
         ["Harness:AzureBoards:Url"] = "https://boards.example/organisation",
         ["Harness:AzureBoards:Project"] = "Some project",
-        ["Harness:AzureBoards:Token"] = Secret,
+        ["Harness:Jira:Url"] = "https://jira.example",
+        ["Harness:Jira:Project"] = "PROJ",
+        ["Harness:Jira:Email"] = "somebody@company.example",
+        ["Harness:Tickets:Token"] = Secret,
         ["Harness:GitHub:Token"] = Secret,
         ["Harness:Claude:OAuthToken"] = Secret,
         ["Harness:Repository:Url"] = "https://git.example/owner/project"

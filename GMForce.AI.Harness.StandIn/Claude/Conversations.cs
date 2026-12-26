@@ -41,7 +41,8 @@ internal sealed class Conversations(TimeProvider clock)
         }
         Remember(request, rehearsal);
         var steps = request.IsRepair ? rehearsal.Repair : rehearsal.Steps;
-        return (JsonObject)steps[Math.Min(request.Step, steps.Count - 1)].DeepClone();
+        var step = steps[Math.Min(request.Step, steps.Count - 1)].ToJsonString().Replace(Answers.Reference, request.Reference, StringComparison.Ordinal);
+        return JsonNode.Parse(step) as JsonObject ?? [];
     }
 
     private void Remember(MessageRequest request, Rehearsal rehearsal)

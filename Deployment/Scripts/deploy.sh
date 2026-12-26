@@ -1,12 +1,19 @@
 #!/bin/bash
 # Starts an image on this server and goes back to the previous one when it does not become healthy.
-# Usage: deploy.sh <folder> <image>, with CLAUDE_OAUTH_TOKEN, AZURE_DEVOPS_TOKEN and GITHUB_TOKEN in the environment.
+# Usage: deploy.sh <folder> <image>, with CLAUDE_OAUTH_TOKEN, TICKETS_TOKEN and GITHUB_TOKEN in the environment.
 set -euo pipefail
 
 folder="$1"
 image="$2"
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CLAUDE_OAUTH_TOKEN:?is missing}" "${AZURE_DEVOPS_TOKEN:?is missing}" "${GITHUB_TOKEN:?is missing}"
+: "${CLAUDE_OAUTH_TOKEN:?is missing}" "${TICKETS_TOKEN:?is missing}" "${GITHUB_TOKEN:?is missing}"
+# Azure Pipelines passes a secret that does not exist as its own name, such as $(TicketsToken).
+for token in "$CLAUDE_OAUTH_TOKEN" "$TICKETS_TOKEN" "$GITHUB_TOKEN"; do
+    if [[ "$token" == '$('* ]]; then
+        echo "The variable group Production has no secret ${token:2:-1}." >&2
+        exit 1
+    fi
+done
 
 if [[ ! -f "$folder/Configuration/harness.json" ]]; then
     echo "Put the settings into $folder/Configuration/harness.json first." >&2
@@ -29,12 +36,12 @@ rm -f .env
 cat > .env <<EOF
 HARNESS_IMAGE='$image'
 CLAUDE_OAUTH_TOKEN='$CLAUDE_OAUTH_TOKEN'
-AZURE_DEVOPS_TOKEN='$AZURE_DEVOPS_TOKEN'
+TICKETS_TOKEN='$TICKETS_TOKEN'
 GITHUB_TOKEN='$GITHUB_TOKEN'
 EOF
 
 # The shell's variables would win over the file, also when going back to the previous version.
-unset CLAUDE_OAUTH_TOKEN AZURE_DEVOPS_TOKEN GITHUB_TOKEN
+unset CLAUDE_OAUTH_TOKEN TICKETS_TOKEN GITHUB_TOKEN token
 start() {
     docker compose --project-name harness up --detach --wait --wait-timeout "${HEALTH_TIMEOUT:-180}"
 }

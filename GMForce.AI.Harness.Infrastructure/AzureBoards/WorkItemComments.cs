@@ -1,34 +1,32 @@
 ﻿using System.Text.Json;
+using GMForce.AI.Harness.Infrastructure.Tickets;
 using Markdig;
 
 namespace GMForce.AI.Harness.Infrastructure.AzureBoards;
 
-/// <summary>Reads and writes comments. Each one the harness writes ends with its key, so it is recognised later.</summary>
 public class WorkItemComments(AzureBoardsClient client)
 {
     private const string Version = "api-version=7.1-preview.4";
-    private const string Signature = "harness:";
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
 
-    /// <summary>Comments of people, oldest first. The harness's own are left out, so they never change the ticket's text.</summary>
-    public async Task<IReadOnlyList<WorkItemComment>> Written(string ticketId, CancellationToken cancellationToken) =>
-        [.. (await All(ticketId, cancellationToken)).Where(comment => !comment.Text.Contains(Signature, StringComparison.Ordinal))];
+    /// <summary>Comments of people, oldest first.</summary>
+    public async Task<IReadOnlyList<TicketComment>> Written(string ticketId, CancellationToken cancellationToken) =>
+        [.. (await All(ticketId, cancellationToken)).Where(comment => comment.IsFromPerson())];
 
     public async Task Add(string ticketId, string key, string markdown, CancellationToken cancellationToken)
     {
-        var existing = await All(ticketId, cancellationToken);
-        if (existing.Any(comment => comment.Text.Contains($"{Signature}{key}", StringComparison.Ordinal)))
+        if ((await All(ticketId, cancellationToken)).Any(comment => comment.Carries(key)))
         {
             return;
         }
-        var text = $"{Markdown.ToHtml(markdown, Pipeline)}<p><small>{Signature}{key}</small></p>";
+        var text = $"{Markdown.ToHtml(markdown, Pipeline)}<p><small>{TicketComment.SignatureFor(key)}</small></p>";
         // A ticket that was deleted has nobody left to tell.
         _ = await client.Post($"workItems/{ticketId}/comments?{Version}", new { text }, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<WorkItemComment>> All(string ticketId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<TicketComment>> All(string ticketId, CancellationToken cancellationToken)
     {
-        List<WorkItemComment> result = [];
+        List<TicketComment> result = [];
         var next = "";
         while (next is not null)
         {
@@ -41,7 +39,7 @@ public class WorkItemComments(AzureBoardsClient client)
         return result;
     }
 
-    private static WorkItemComment Read(JsonElement comment) => new(
+    private static TicketComment Read(JsonElement comment) => new(
         comment.TryGetProperty("createdBy", out var author) && author.TryGetProperty("displayName", out var name) ? name.ToString() : "unknown",
         comment.GetProperty("text").ToString());
 }

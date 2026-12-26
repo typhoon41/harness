@@ -28,7 +28,7 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
 
     private IEnumerable<string> SentBack()
     {
-        if (board.Find(Rehearsal.Vague.Id) is not { Tags: "keep me", Comments: [var comment] }
+        if (board.Find(Rehearsal.Vague.Id) is not { Tags: Rehearsal.OtherTag, Comments: [var comment] }
             || !comment.Contains(Rehearsal.MissingQuestion, StringComparison.Ordinal))
         {
             yield return $"'{Rehearsal.Vague.Title}' must lose only its flag and get one comment with the question.";
@@ -41,14 +41,15 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
 
     private IEnumerable<string> Published(Rehearsal rehearsal)
     {
-        var prefix = $"agent/{rehearsal.Id}-";
+        var prefix = $"agent/{board.NameOf(rehearsal)}-";
+        var reference = board.ReferenceTo(rehearsal);
         var opened = pullRequests.Opened.Where(candidate => candidate.Head.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
-        if (opened is not [{ Draft: false } pullRequest] || !pullRequest.Body.StartsWith($"AB#{rehearsal.Id}\n", StringComparison.Ordinal))
+        if (opened is not [{ Draft: false } pullRequest] || !pullRequest.Body.StartsWith($"{reference}\n", StringComparison.Ordinal))
         {
             yield return $"'{rehearsal.Title}' needs exactly one pull request that mentions the ticket.";
             yield break;
         }
-        if (repository.Commits(pullRequest.Head) is not [var commit, ..] || !commit.Contains($"|AB#{rehearsal.Id}", StringComparison.Ordinal))
+        if (repository.Commits(pullRequest.Head) is not [var commit, ..] || !commit.Contains($"|{reference}", StringComparison.Ordinal))
         {
             yield return $"'{rehearsal.Title}' needs a pushed branch with a commit that mentions the ticket.";
         }

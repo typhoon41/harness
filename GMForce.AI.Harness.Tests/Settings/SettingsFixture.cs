@@ -2,6 +2,7 @@
 using GMForce.AI.Harness.Api;
 using GMForce.AI.Harness.Infrastructure.Configuration;
 using GMForce.AI.Harness.Tests.Host;
+using GMForce.AI.Harness.Tests.Settings.Sources;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 
@@ -10,44 +11,44 @@ namespace GMForce.AI.Harness.Tests.Settings;
 internal sealed class SettingsFixture
 {
     private const string Incomplete = "The settings are incomplete:";
-    private static readonly string[] Required =
-    [
-        "Harness:AzureBoards:Project", "Harness:AzureBoards:Token", "Harness:AzureBoards:Url",
-        "Harness:Claude:OAuthToken", "Harness:GitHub:Token", "Harness:Repository:Url"
-    ];
+    private static readonly string[] AlwaysRequired =
+        ["Harness:Claude:OAuthToken", "Harness:GitHub:Token", "Harness:Repository:Url", "Harness:Tickets:Token"];
 
-    [Test]
-    public void AcceptFilledExample()
+    [TestCaseSource(typeof(TrackerSettingsSource), nameof(TrackerSettingsSource.Cases))]
+    public void AcceptFilledExample(TrackerSettingsData data)
     {
-        var problems = Problems(SettingsValues.Example());
+        var problems = Problems(SettingsValues.Example(Setting("Tickets:Source", data.Source)));
 
         problems.ShouldEqual("");
     }
 
-    [Test]
-    public void NameEveryMissingValue()
+    [TestCaseSource(typeof(TrackerSettingsSource), nameof(TrackerSettingsSource.Cases))]
+    public void NameEveryMissingValue(TrackerSettingsData data)
     {
-        var problems = Problems(SettingsValues.Unfilled());
+        var problems = Problems(SettingsValues.Unfilled(data.Source));
 
-        NamesIn(problems).ShouldEqual(Required);
+        NamesIn(problems).ShouldEqual([.. AlwaysRequired.Concat(data.Required).Order()]);
     }
 
-    [Test]
-    public void RefuseEmptyFlag()
+    [TestCaseSource(typeof(RefusedSettingSource), nameof(RefusedSettingSource.Cases))]
+    public void RefuseSetting(RefusedSettingData data)
     {
-        var problems = Problems(SettingsValues.Example(KeyValuePair.Create<string, string?>("Harness:AzureBoards:ReadyTag", "")));
+        var changes = new Dictionary<string, string?>([Setting("Tickets:Source", data.Source)]) { [$"Harness:{data.Name}"] = data.Value };
 
-        NamesIn(problems).ShouldEqual(["Harness:AzureBoards:ReadyTag"]);
+        var problems = Problems(SettingsValues.Example(changes));
+
+        NamesIn(problems).ShouldEqual([$"Harness:{data.Name}"]);
     }
 
     [Test]
     public void NeverPrintSecret()
     {
-        var problems = Problems(SettingsValues.Example(
-            KeyValuePair.Create<string, string?>("Harness:Repository:Url", $"https://user:{SettingsValues.Secret}@git.example/owner/project")));
+        var problems = Problems(SettingsValues.Example(Setting("Repository:Url", $"https://user:{SettingsValues.Secret}@git.example/owner/project")));
 
         Assert.That(problems, Does.Contain("Harness:Repository:Url").And.Not.Contain(SettingsValues.Secret));
     }
+
+    private static KeyValuePair<string, string?> Setting(string name, string value) => new($"Harness:{name}", value);
 
     private static string[] NamesIn(string problems) =>
         [.. problems.Split('\n').Where(line => line != Incomplete).Select(line => line.Split(' ')[1]).Order()];

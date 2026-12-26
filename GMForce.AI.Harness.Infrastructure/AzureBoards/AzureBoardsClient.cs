@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
+using GMForce.AI.Harness.Infrastructure.Tickets;
 
 namespace GMForce.AI.Harness.Infrastructure.AzureBoards;
 
@@ -13,13 +14,13 @@ public class AzureBoardsClient
     private const string PatchMediaType = "application/json-patch+json";
     private readonly HttpClient _client;
 
-    public AzureBoardsClient(IHttpClientFactory clients, AzureBoardsSettings settings)
+    public AzureBoardsClient(IHttpClientFactory clients, AzureBoardsSettings settings, TicketSettings tickets)
     {
         _client = clients.CreateClient(ClientName);
         _client.BaseAddress = new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/{Uri.EscapeDataString(settings.Project)}/_apis/wit/");
         _client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json));
         _client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($":{settings.Token}")));
+            new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($":{tickets.Token}")));
     }
 
     public Task<JsonElement?> Get(string address, CancellationToken cancellationToken) =>

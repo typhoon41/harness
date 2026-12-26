@@ -10,6 +10,7 @@ internal sealed class FakedOutsideModule(RehearsedHarness harness) : Module
     protected override void Load(ContainerBuilder builder)
     {
         _ = builder.RegisterInstance(harness.Clock).As<TimeProvider>();
+        _ = builder.RegisterInstance(harness.Tracker);
         _ = builder.RegisterInstance(harness.Tickets).As<ITicketSource>();
         _ = builder.RegisterInstance(harness.Claude).As<IClaudeClient>();
         _ = builder.RegisterInstance(harness.Workspace).As<IWorkspace>();

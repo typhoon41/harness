@@ -14,6 +14,7 @@ builder.Services.AddSingleton<Verdict>();
 var application = builder.Build();
 application.Services.GetRequiredService<RemoteRepository>().Create();
 application.MapBoards();
+application.MapJira();
 application.MapClaude();
 application.MapGitHub();
 application.MapGet("/verdict", (Verdict verdict) => verdict.Read());
