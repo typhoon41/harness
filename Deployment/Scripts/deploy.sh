@@ -1,14 +1,14 @@
 #!/bin/bash
 # Starts an image on this server and goes back to the previous one when it does not become healthy.
-# Usage: deploy.sh <folder> <image>, with CLAUDE_OAUTH_TOKEN, TICKETS_TOKEN and GITHUB_TOKEN in the environment.
+# Usage: deploy.sh <folder> <image>, with CLAUDE_OAUTH_TOKEN, TICKETS_TOKEN, GITHUB_TOKEN and LOGS_PASSWORD in the environment.
 set -euo pipefail
 
 folder="$1"
 image="$2"
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CLAUDE_OAUTH_TOKEN:?is missing}" "${TICKETS_TOKEN:?is missing}" "${GITHUB_TOKEN:?is missing}"
+: "${CLAUDE_OAUTH_TOKEN:?is missing}" "${TICKETS_TOKEN:?is missing}" "${GITHUB_TOKEN:?is missing}" "${LOGS_PASSWORD:?is missing}"
 # Azure Pipelines passes a secret that does not exist as its own name, such as $(TicketsToken).
-for token in "$CLAUDE_OAUTH_TOKEN" "$TICKETS_TOKEN" "$GITHUB_TOKEN"; do
+for token in "$CLAUDE_OAUTH_TOKEN" "$TICKETS_TOKEN" "$GITHUB_TOKEN" "$LOGS_PASSWORD"; do
     if [[ "$token" == '$('* ]]; then
         echo "The variable group Production has no secret ${token:2:-1}." >&2
         exit 1
@@ -38,10 +38,11 @@ HARNESS_IMAGE='$image'
 CLAUDE_OAUTH_TOKEN='$CLAUDE_OAUTH_TOKEN'
 TICKETS_TOKEN='$TICKETS_TOKEN'
 GITHUB_TOKEN='$GITHUB_TOKEN'
+LOGS_PASSWORD='$LOGS_PASSWORD'
 EOF
 
 # The shell's variables would win over the file, also when going back to the previous version.
-unset CLAUDE_OAUTH_TOKEN TICKETS_TOKEN GITHUB_TOKEN token
+unset CLAUDE_OAUTH_TOKEN TICKETS_TOKEN GITHUB_TOKEN LOGS_PASSWORD token
 # Compose must not own the volume with the runs, or "docker compose down --volumes" would delete them. Changes nothing when it exists.
 docker volume create harness_harness-data > /dev/null
 start() {

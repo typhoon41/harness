@@ -1,8 +1,8 @@
 # Harness
 
 Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready,
-implements them in parallel with Claude Code, and opens pull requests. It runs in one Linux container, in Docker Desktop and
-on a server alike.
+implements them in parallel with Claude Code, and opens pull requests. It runs in one Linux container, with a second one for
+its logs, in Docker Desktop and on a server alike.
 
 ```
 flagged ticket -> readiness check -> own worktree and branch -> Claude implements and commits
@@ -94,6 +94,30 @@ docker run --rm --volume harness_harness-data:/data alpine \
     sh -c 'rm -f /data/harness.db-wal /data/harness.db-shm && cp /data/harness.before-upgrade-<time>.db /data/harness.db'
 ```
 
+## Logs
+
+A second container, `logs`, keeps the logs in [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), which is free
+(Apache 2.0). It holds everything the harness logs and everything Claude does: prompts, text, thinking, each tool call with its
+input and result, cost, and the output of your setup and verification commands. Nothing is cut off; long content is split into
+numbered parts.
+
+Open <http://localhost:9428/select/vmui> and sign in as `harness`. The password is the parameter `logs-password` in the Aspire
+dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it happens. Useful searches:
+
+| Search | Finds |
+|---|---|
+| `Reference:="AB#7"` | Everything about one ticket |
+| `RunId:="<id>" Kind:*` | One run's Claude sessions |
+| `Kind:=ToolCall` | What Claude started. Others: `Prompt`, `Text`, `Thinking`, `ToolResult`, `ToolError`, `result` |
+| `Command:npm` | Commands the harness ran, with exit code and output |
+
+- **Kept for** 30 days and up to 20 GB, whichever ends first; the oldest days go first. Both are in
+  `GMForce.AI.Harness.Host/LogStore.cs`. Run `Deployment/Scripts/generate-compose.sh` after a change.
+- **If the store is down,** the work goes on. The same lines are also in daily files in `/data/harness/logs`: the
+  last 31, each up to 1 GB.
+- **Sensitive:** the logs contain your source code and the tickets' text. The Claude token is replaced by `***` in what Claude
+  and its commands print, but only in its plain form.
+
 ## Security
 
 - Two users share the container. The harness holds the tickets and GitHub tokens. Claude and your build commands run
@@ -105,7 +129,8 @@ docker run --rm --volume harness_harness-data:/data alpine \
   need.
 - Anybody who can flag a ticket can make Claude write code. Limit who can do that on your board.
 - The status page has no login. It is published on `127.0.0.1` only. On a server, use an SSH tunnel
-  (`ssh -L 8080:localhost:8080 server`) or a proxy that asks for a login.
+  (`ssh -L 8080:localhost:8080 server`) or a proxy that asks for a login. The log page is on port 9428 in the same way, and
+  has a password, because generated code can reach it from inside.
 
 ## Move to a server
 
@@ -121,8 +146,8 @@ tests it. Two settings in `Deployment/Variables/variables.yaml` switch on the re
    service connection `github-connection`, also with both settings off.
 2. Service connection `registry-connection` (Docker registry, allowed to push). For `ghcr.io`, the password is a classic
    GitHub token with `write:packages`. A new image there is private until you change its visibility.
-3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `TicketsToken` and `GitHubToken`; variable group
-   `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
+3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `TicketsToken`, `GitHubToken` and `LogsPassword` (any
+   long random text); variable group `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
    `application-release` with an exclusive lock. Create both before you set `deployToProduction`, because Azure DevOps
    creates missing ones without any approval.

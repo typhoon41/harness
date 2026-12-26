@@ -9,6 +9,9 @@ services:
     restart: "no"
     ports: !override
       - "127.0.0.1:${HARNESS_TEST_PORT:-18080}:8080"
+  logs:
+    ports: !override
+      - "127.0.0.1:${LOGS_TEST_PORT:-19428}:9428"
   stand-in:
     image: "${STAND_IN_IMAGE}"
     environment:

@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Git;
+using GMForce.AI.Harness.Infrastructure.Logging;
 using GMForce.AI.Harness.Infrastructure.Processes;
 using GMForce.AI.Harness.Services.Settings;
+using GMForce.AI.Harness.Tests.Host;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GMForce.AI.Harness.Tests.Git;
@@ -40,7 +42,8 @@ internal sealed class RealRepositories : IDisposable
             Shell = GitShell.Command,
             CommandTimeout = TimeSpan.FromMinutes(1)
         };
-        var processes = new AgentProcesses(new AgentStartInfo(workplace, settings), workplace, TimeProvider.System);
+        var processes = new AgentProcesses(new AgentStartInfo(workplace, settings), workplace,
+            new CommandLog(new LogContent(""), CommandLog.Logger), TimeProvider.System);
         var git = new MirrorGit(workplace, settings, new GitCredential("", ""));
         _mirror = new MirrorRepository(git, settings);
         _agent = new AgentRepository(processes, git, workplace, settings);
@@ -48,6 +51,8 @@ internal sealed class RealRepositories : IDisposable
     }
 
     public GitWorkspace Workspace { get; }
+
+    public FakedLog<CommandLog> CommandLog { get; } = new();
 
     public string[] RemoteLog(string branch) =>
         Git("--git-dir", Folder("remote.git"), "log", "--format=%s by %an", branch).Split('\n', StringSplitOptions.RemoveEmptyEntries);

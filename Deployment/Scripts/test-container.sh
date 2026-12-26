@@ -11,6 +11,7 @@ export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/Configuration"
 export CLAUDE_OAUTH_TOKEN="stand-in-secret-claude"
 export TICKETS_TOKEN="stand-in-secret-tickets"
 export GITHUB_TOKEN="stand-in-secret-github"
+export LOGS_PASSWORD="stand-in-secret-logs"
 
 compose() {
     docker compose --project-name "harness-test-${TICKET_SOURCE,,}" --file "$root/Deployment/docker-compose.yaml" \
@@ -48,8 +49,10 @@ until [[ "$(verdict)" == *'"passed":true'* ]]; do
     sleep 3
 done
 
-# A log line or an image layer with a secret would be a leak.
-if compose logs --no-color harness | grep -F "stand-in-secret"; then
+# A log line or an image layer with a secret would be a leak. The scenario's own commands are logged too and contain
+# "stand-in-secret" as a search text, so only the whole values count.
+secrets='stand-in-secret-(claude|tickets|github|logs)'
+if compose logs --no-color harness | grep -E "$secrets"; then
     echo "The log contains a secret." >&2
     exit 1
 fi
@@ -57,7 +60,7 @@ fi
 # that everything was read and nothing was found.
 search() {
     status=0
-    compose exec -T --user "$1" harness sh -c "grep -rlF stand-in-secret $2" || status=$?
+    compose exec -T --user "$1" harness sh -c "grep -rlE '$secrets' $2" || status=$?
     if (( status != 1 )); then
         echo "A file in '$2' contains a secret or could not be read." >&2
         exit 1
@@ -65,6 +68,31 @@ search() {
 }
 search harness "/app /data/harness /data/mirror"
 search agent "/data/agent /home/agent"
+
+# Asks the log store for one entry. The harness sends its entries every few seconds.
+logged() {
+    compose exec -T harness curl --silent --fail --max-time 10 --user "harness:$LOGS_PASSWORD" \
+        --data-urlencode "query=$1" --data-urlencode "limit=1" http://logs:9428/select/logsql/query
+}
+sleep 5
+for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=ToolResult' 'Kind:=ToolError' 'Kind:=result _msg:total_cost_usd' 'Command:git'; do
+    if [[ -z "$(logged "$query")" ]]; then
+        echo "The log store has no entry for: $query" >&2
+        exit 1
+    fi
+done
+if [[ -n "$(logged "~\"$secrets\"")" ]]; then
+    echo "The log store contains a secret." >&2
+    exit 1
+fi
+# Generated code reaches the store over the network, so it must not be able to read or write there.
+for path in select/logsql/query?query=* insert/jsonline; do
+    answer="$(compose exec -T --user agent harness sh -c "curl --silent --output /dev/null --write-out '%{http_code}' 'http://logs:9428/$path'")"
+    if [[ "$answer" != 401 ]]; then
+        echo "The log store answered a request without a password with $answer." >&2
+        exit 1
+    fi
+done
 
 # The runs must outlive the container, as in a deployment.
 runs() {
