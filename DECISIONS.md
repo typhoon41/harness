@@ -41,6 +41,15 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Operations
 
+- **The database is SQLite, not a server.** One process writes two small tables. A database server would add a container, a
+  password and backups without a gain. Change this when several harnesses have to share their runs.
+- **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
+  volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.
+- **Claude's sessions are logged uncut,** tool results included, because the reason for a failure is usually in one. Content
+  over the log store's limit is split, never shortened. They have level Debug, so the container's console stays readable.
+- **The log store has a password although its port is local.** Generated code runs in the same network and could otherwise
+  read, forge or flood the logs.
+- **The harness does not wait for the log store.** The daily files hold the same lines when the store is down.
 - **There is no test environment.** A second running harness would compete for the same tickets.
 - **Settings lists live only in `Configuration/harness.json`.** .NET merges two lists entry by entry.
 - **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.

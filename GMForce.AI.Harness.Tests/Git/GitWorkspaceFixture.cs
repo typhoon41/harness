@@ -77,6 +77,16 @@ internal sealed class GitWorkspaceFixture
     }
 
     [Test]
+    public async Task LogCommandWithOutput()
+    {
+        var worktree = await _repositories.WorktreeAfter("agent/6");
+
+        _ = await _repositories.Workspace.Execute(worktree, "echo built; exit 3", Cancellation);
+
+        _repositories.CommandLog.Messages[^1].ReplaceLineEndings("\n").ShouldEqual("[Command 1/1] sh -c echo built; exit 3 (3)\nbuilt\n");
+    }
+
+    [Test]
     public async Task HideEnvironmentFromCommands()
     {
         var worktree = await _repositories.WorktreeAfter("agent/5");

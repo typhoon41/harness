@@ -4,13 +4,22 @@ using System.Text;
 namespace GMForce.AI.Harness.Infrastructure.Processes;
 
 /// <summary>Runs commands as the agent. Whatever ends a command, a timeout included, nothing it started is left running.</summary>
-public class AgentProcesses(AgentStartInfo startInfo, WorkplaceSettings settings, TimeProvider clock)
+public class AgentProcesses(AgentStartInfo startInfo, WorkplaceSettings settings, CommandLog commandLog, TimeProvider clock)
 {
     public async Task<ProcessOutcome> Capture(AgentCommand command, CancellationToken cancellationToken)
     {
         var output = new StringBuilder();
-        var exitCode = await Follow(command, line => output.AppendLine(line.Content), cancellationToken);
-        return new ProcessOutcome(exitCode, output.ToString());
+        int? exitCode = null;
+        try
+        {
+            var ended = await Follow(command, line => output.AppendLine(line.Content), cancellationToken);
+            exitCode = ended;
+            return new ProcessOutcome(ended, output.ToString());
+        }
+        finally
+        {
+            commandLog.Add(command, exitCode, output.ToString());
+        }
     }
 
     /// <summary>Hands over each line of the output as it arrives and returns the exit code.</summary>

@@ -5,7 +5,7 @@ jobs:
     name: Production
     resourceType: virtualMachine
   variables:
-  # ClaudeOAuthToken, TicketsToken and GitHubToken, all secret.
+  # ClaudeOAuthToken, TicketsToken, GitHubToken and LogsPassword, all secret.
   - group: Production
   strategy:
     runOnce:
@@ -20,3 +20,4 @@ jobs:
             CLAUDE_OAUTH_TOKEN: $(ClaudeOAuthToken)
             TICKETS_TOKEN: $(TicketsToken)
             GITHUB_TOKEN: $(GitHubToken)
+            LOGS_PASSWORD: $(LogsPassword)

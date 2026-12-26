@@ -15,10 +15,15 @@ public partial class RunPipeline(
     TimeProvider clock,
     ILogger<RunPipeline> logger)
 {
+    // Everything logged while a run is processed carries both, so one search in the log finds the whole run.
+    private static readonly Func<ILogger, Guid, string, IDisposable?> RunScope =
+        LoggerMessage.DefineScope<Guid, string>("Run {RunId} for {Reference}");
+
     [SuppressMessage("Design", "CA1031:Do not catch general exception types",
         Justification = "Whatever breaks one run must end that run with a notice on its ticket, not the harness.")]
     public async Task Process(TicketRun run, CancellationToken cancellationToken)
     {
+        using var scope = RunScope(logger, run.Id, run.State.Ticket.Reference);
         try
         {
             while (!run.IsFinished)
@@ -45,6 +50,7 @@ public partial class RunPipeline(
 
     public async Task Stop(TicketRun run, CancellationToken cancellationToken)
     {
+        using var scope = RunScope(logger, run.Id, run.State.Ticket.Reference);
         run.Cancel("Stopped from the status page.", notices.Stopped(), clock.GetUtcNow());
         await journal.Save(run, cancellationToken);
         await workspace.Remove(run.Id, run.State.Branch, cancellationToken);

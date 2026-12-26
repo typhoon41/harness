@@ -13,6 +13,7 @@ public class WorkspaceModule(SettingsReader settings) : Module
     {
         _ = builder.RegisterInstance(_settings);
         builder.SingleSelfRegistration<AgentStartInfo>();
+        builder.SingleSelfRegistration<CommandLog>();
         builder.SingleSelfRegistration<AgentProcesses>();
         builder.SingleSelfRegistration<MirrorGit>();
         builder.SingleSelfRegistration<MirrorRepository>();
