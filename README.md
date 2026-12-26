@@ -84,17 +84,23 @@ Lists are only in `harness.json`, because .NET would merge two lists entry by en
 
 ## Move to a server
 
-The server needs Docker with the compose plugin and an Azure Pipelines agent that may use Docker. The pipeline in
-`Deployment/azure-pipelines.yml` builds, tests, publishes the image and deploys it, and goes back to the previous version
-if the new one does not become healthy. Set it up once:
+The server needs an x64 Linux, Docker with the compose plugin, and an Azure Pipelines agent that may use Docker. .NET,
+Node.js, git and Claude Code are in the image. The pipeline in `Deployment/azure-pipelines.yml` always builds the image and
+tests it. Two settings in `Deployment/Variables/variables.yaml` switch on the rest, for builds of `main`:
 
-1. Change the names in `Deployment/Variables/variables.yaml` to yours.
-2. Service connections: `github-connection` (GitHub) and `registry-connection` (Docker registry, allowed to push).
+- `publishImage` stores the image in the registry. It needs steps 1 and 2.
+- `deployToProduction` also deploys it, goes back to the previous version if the new one does not become healthy, and
+  creates a GitHub release. It needs all steps.
+
+1. Change the names in `Deployment/Variables/variables.yaml` to yours. The pipeline reads the toolkit through the GitHub
+   service connection `github-connection`, also with both settings off.
+2. Service connection `registry-connection` (Docker registry, allowed to push). For `ghcr.io`, the password is a classic
+   GitHub token with `write:packages`. A new image there is private until you change its visibility.
 3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `TicketsToken` and `GitHubToken`; variable group
    `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
-   `application-release` with an exclusive lock. Create both before the first run on `main`, because Azure DevOps creates
-   missing ones without any approval.
+   `application-release` with an exclusive lock. Create both before you set `deployToProduction`, because Azure DevOps
+   creates missing ones without any approval.
 5. On the server, create the deployment folder, owned by the agent's user, with your `Configuration/harness.json` in it. The
    container reads that file as another user, so it must be readable for everybody; it contains no secrets. A private
    image also needs `docker login` there.

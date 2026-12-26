@@ -60,7 +60,8 @@ jobs:
       bash Deployment/Scripts/test-container.sh "$(candidate)" "$(standIn)" Jira
     displayName: Build the image and run it against stand-ins
 
-  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+  # Azure DevOps looks for registry-connection before a run starts, so the step is left out, not only skipped.
+  - ${{ if and(eq(variables['Build.SourceBranch'], 'refs/heads/main'), or(eq(variables['publishImage'], 'true'), eq(variables['deployToProduction'], 'true'))) }}:
     - task: Docker@2
       displayName: Sign in to the registry
       inputs:
