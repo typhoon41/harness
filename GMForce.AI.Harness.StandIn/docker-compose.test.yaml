@@ -18,3 +18,7 @@ services:
       Tokens__GitHub: "${GITHUB_TOKEN}"
     networks:
       - "aspire"
+volumes:
+  # A volume of the test's own, so it can never reach the runs of a real harness on the same machine.
+  harness_harness-data: !override
+    driver: "local"

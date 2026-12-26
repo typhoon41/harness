@@ -41,6 +41,10 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Operations
 
+- **The database is SQLite, not a server.** One process writes two small tables. A database server would add a container, a
+  password and backups without a gain. Change this when several harnesses have to share their runs.
+- **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
+  volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.
 - **There is no test environment.** A second running harness would compete for the same tickets.
 - **Settings lists live only in `Configuration/harness.json`.** .NET merges two lists entry by entry.
 - **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.

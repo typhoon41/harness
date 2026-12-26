@@ -1,7 +1,7 @@
 ﻿using GMForce.AI.Harness.Host;
 
 var builder = DistributedApplication.CreateBuilder(args);
-builder.AddDockerComposeEnvironment("compose").WithDashboard(enabled: false);
+builder.AddDockerComposeEnvironment("compose").WithDashboard(enabled: false).ConfigureComposeFile(DataVolume.Protect);
 
 var claudeToken = builder.AddParameter("claude-oauth-token", secret: true);
 var ticketsToken = builder.AddParameter("tickets-token", secret: true);
@@ -11,7 +11,7 @@ builder.AddDockerfile("harness", "..", "Deployment/Dockerfile")
     .WithHttpEndpoint(port: ServiceContainer.Port, targetPort: ServiceContainer.Port)
     .WithHttpHealthCheck("/healthz")
     .WithBindMount("../Configuration", ServiceContainer.SettingsFolder, isReadOnly: true)
-    .WithVolume("harness-data", "/data/harness")
+    .WithVolume(DataVolume.Name,"/data/harness")
     .WithVolume("harness-mirror", "/data/mirror")
     .WithVolume("harness-agent", "/data/agent")
     .WithVolume("harness-claude", "/home/agent/.claude")

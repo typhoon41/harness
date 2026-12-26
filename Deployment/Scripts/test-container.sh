@@ -66,6 +66,17 @@ search() {
 search harness "/app /data/harness /data/mirror"
 search agent "/data/agent /home/agent"
 
+# The runs must outlive the container, as in a deployment.
+runs() {
+    compose exec -T harness sh -c "curl --silent --fail --max-time 5 http://localhost:8080/api/runs | jq --raw-output '.runs[].id' | sort"
+}
+before="$(runs)"
+compose up --detach --force-recreate --no-deps --wait --wait-timeout 180 harness
+if [[ -z "$before" || "$(runs)" != "$before" ]]; then
+    echo "The runs are gone after the container was replaced." >&2
+    exit 1
+fi
+
 # Another website must not be able to press the page's buttons.
 answer="$(compose exec -T harness sh -c "curl --silent --output /dev/null --write-out '%{http_code}' --request POST \
     --header 'Origin: https://elsewhere.example' --header 'Sec-Fetch-Site: cross-site' \

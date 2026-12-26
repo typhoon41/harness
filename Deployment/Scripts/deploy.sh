@@ -42,6 +42,8 @@ EOF
 
 # The shell's variables would win over the file, also when going back to the previous version.
 unset CLAUDE_OAUTH_TOKEN TICKETS_TOKEN GITHUB_TOKEN token
+# Compose must not own the volume with the runs, or "docker compose down --volumes" would delete them. Changes nothing when it exists.
+docker volume create harness_harness-data > /dev/null
 start() {
     docker compose --project-name harness up --detach --wait --wait-timeout "${HEALTH_TIMEOUT:-180}"
 }

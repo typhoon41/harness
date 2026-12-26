@@ -44,6 +44,7 @@ Without Aspire, Docker alone is enough:
 
 ```bash
 docker build --file Deployment/Dockerfile --tag harness .
+docker volume create harness_harness-data    # the database; an existing volume is kept
 cp Deployment/.env.example Deployment/.env   # fill it in; git ignores it
 HARNESS_CONFIG="$PWD/Configuration" docker compose --project-directory Deployment up --detach
 ```
@@ -68,6 +69,30 @@ and is named in the log. Values are never printed.
 | `Templates:ReplacementFolder` | A folder with your own versions of the files in `GMForce.AI.Harness.Api/Prompts` |
 
 Lists are only in `harness.json`, because .NET would merge two lists entry by entry.
+
+## Database
+
+Every run is stored in one SQLite file, `/data/harness/harness.db`, on a Docker volume of the machine that runs the container.
+There is no database server. The volume is `harness_harness-data` with Docker Compose and `harness-data` with `aspire run`.
+
+Harness never deletes a run. Restarts, new versions and `docker compose down --volumes` leave the Compose volume alone. It is
+lost only when somebody deletes it (`docker volume rm`, or `docker volume prune --all` while no harness container exists), or
+with the server's disk. Copy it to another machine regularly:
+
+```bash
+docker compose --project-name harness stop harness
+docker run --rm --volume harness_harness-data:/data:ro --volume "$PWD:/backup" alpine tar -czf /backup/harness-data.tgz -C /data .
+docker compose --project-name harness start harness
+```
+
+Before a new version changes the database, it saves a copy beside it, `harness.before-upgrade-<time>.db`. When a deployment
+goes back to the previous version, the changed database stays. If the previous version cannot use it, stop the harness and
+put the copy back:
+
+```bash
+docker run --rm --volume harness_harness-data:/data alpine \
+    sh -c 'rm -f /data/harness.db-wal /data/harness.db-shm && cp /data/harness.before-upgrade-<time>.db /data/harness.db'
+```
 
 ## Security
 

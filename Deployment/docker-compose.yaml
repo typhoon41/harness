@@ -16,7 +16,7 @@ services:
         read_only: true
       - type: "volume"
         target: "/data/harness"
-        source: "harness-data"
+        source: "harness_harness-data"
         read_only: false
       - type: "volume"
         target: "/data/mirror"
@@ -48,8 +48,8 @@ networks:
   aspire:
     driver: "bridge"
 volumes:
-  harness-data:
-    driver: "local"
+  harness_harness-data:
+    external: true
   harness-mirror:
     driver: "local"
   harness-agent:

@@ -12,13 +12,6 @@ namespace GMForce.AI.Harness.Tests.Persistence;
 
 internal sealed class MigrationFixture
 {
-    private const string BeforeTrackers = "20261218133401_Initial";
-    private const string StoredRun = """
-        INSERT INTO TicketRuns (Id, TicketId, CreatedAt, IsFinished, OwesNotice, State)
-        VALUES ('0193D5F0-0000-7000-8000-000000000001', '7', 1, 0, 0,
-            '{"Ticket":{"Id":"7","Reference":"AB#7","Title":"Add a button","Url":"https://boards.example/7"},"Branch":"agent/7","Status":1,"CreatedAt":"2030-01-01T12:00:00+00:00"}')
-        """;
-
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
     [Test]
@@ -27,10 +20,8 @@ internal sealed class MigrationFixture
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync(Cancellation);
         await using var context = ContextOn(connection);
-        await context.GetService<IMigrator>().MigrateAsync(BeforeTrackers, Cancellation);
-        await using var command = connection.CreateCommand();
-        command.CommandText = StoredRun;
-        _ = await command.ExecuteNonQueryAsync(Cancellation);
+        await context.GetService<IMigrator>().MigrateAsync(StoredRuns.BeforeTrackers, Cancellation);
+        await StoredRuns.Insert(connection, Cancellation);
 
         await context.Database.MigrateAsync(Cancellation);
 
