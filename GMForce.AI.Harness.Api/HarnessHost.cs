@@ -67,6 +67,6 @@ internal static class HarnessHost
         ArgumentNullException.ThrowIfNull(application);
         _ = application.MapHealthChecks("/healthz");
         using var scope = application.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<HarnessContext>().Database.Migrate();
+        scope.ServiceProvider.GetRequiredService<DatabaseUpgrade>().Run();
     }
 }

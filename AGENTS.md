@@ -24,7 +24,8 @@ bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev Azure
 bash Deployment/Scripts/test-container.sh harness:dev harness-stand-in:dev Jira
 ```
 
-With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:18080>.
+With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:18080> and the log page on
+<http://localhost:19428/select/vmui> (user `harness`, password `stand-in-secret-logs`).
 
 ## Projects
 
@@ -35,7 +36,7 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 | `GMForce.AI.Harness.Infrastructure` | Claude Code, git, GitHub, Azure Boards, Jira, SQLite, settings; one Autofac module each |
 | `GMForce.AI.Harness.Api` | Host, controller, prompts and comment texts (`Prompts/`) |
 | `GMForce.AI.Harness.App` | Status page in TypeScript and SCSS; only the image contains its build |
-| `GMForce.AI.Harness.Host` | Aspire host, the single definition of the container |
+| `GMForce.AI.Harness.Host` | Aspire host, the single definition of the harness's container and its log store |
 | `GMForce.AI.Harness.StandIn` | Stands in for the outside world in the container test |
 
 ## Rules
@@ -45,6 +46,7 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
   `.editorconfig`. Run it to update them; edit only the project values at the top of `Directory.Build.props`.
 - Whatever runs as the agent starts through `AgentStartInfo`, which builds its environment from nothing. Starting it any
   other way gives every agent process the harness's tokens.
+- Whatever the agent printed goes to the log through `LogContent`, which hides the Claude token and splits long content.
 - The harness runs git only through `MirrorGit`, never in a folder the agent can write to.
 - A guardrail comes with a test that fails without it.
 - Settings lists have no defaults in `appsettings.json`: .NET merges lists entry by entry.

@@ -18,5 +18,6 @@ public class PersistenceModule : Module
         builder.DefaultInterfaceRegistration<TicketRunModificationRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseRetrievalRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseModificationRepository>();
+        builder.RegisterSelfLifetimeScope<DatabaseUpgrade>();
     }
 }

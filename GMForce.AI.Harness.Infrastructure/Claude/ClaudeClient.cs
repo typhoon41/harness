@@ -9,6 +9,7 @@ public partial class ClaudeClient(
     AgentProcesses processes,
     ClaudeCommandLine commandLine,
     IRunActivity activity,
+    SessionLog sessionLog,
     ILogger<ClaudeClient> logger) : IClaudeClient
 {
     public async Task<ClaudeOutcome> Run(ClaudeRequest request, CancellationToken cancellationToken)
@@ -35,8 +36,10 @@ public partial class ClaudeClient(
         var schema = new AnswerSchema(request.Answer);
         var transcript = new ClaudeTranscript(schema);
         LogStart(request.Profile.Model, runId, request.Session.Id, resumes);
+        sessionLog.Ask(request.Prompt);
         _ = await processes.Follow(commandLine.For(request, schema, resumes), line =>
         {
+            sessionLog.Add(line.Content);
             if (transcript.Add(line.Content) is { } current)
             {
                 activity.Report(runId, current);

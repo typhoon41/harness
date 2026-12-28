@@ -1,10 +1,42 @@
 services:
+  logs:
+    image: "victoriametrics/victoria-logs:v1.57.0"
+    command:
+      - "-storageDataPath=/victoria-logs-data"
+      - "-retentionPeriod=30d"
+      - "-retention.maxDiskSpaceUsageBytes=20GB"
+      - "-insert.maxLineSizeBytes=2MB"
+      - "-envflag.enable"
+    environment:
+      httpAuth_username: "harness"
+      httpAuth_password: "${LOGS_PASSWORD}"
+    ports:
+      - "127.0.0.1:9428:9428"
+    expose:
+      - "9428"
+    volumes:
+      - type: "volume"
+        target: "/victoria-logs-data"
+        source: "harness-logs"
+        read_only: false
+    networks:
+      - "aspire"
+    restart: "unless-stopped"
+    deploy:
+      resources:
+        limits:
+          memory: "1g"
+    cap_drop:
+      - "ALL"
+    security_opt:
+      - "no-new-privileges:true"
   harness:
     image: "${HARNESS_IMAGE}"
     environment:
       Harness__Claude__OAuthToken: "${CLAUDE_OAUTH_TOKEN}"
       Harness__Tickets__Token: "${TICKETS_TOKEN}"
       Harness__GitHub__Token: "${GITHUB_TOKEN}"
+      LOGS_PASSWORD: "${LOGS_PASSWORD}"
     ports:
       - "127.0.0.1:8080:8080"
     expose:
@@ -16,7 +48,7 @@ services:
         read_only: true
       - type: "volume"
         target: "/data/harness"
-        source: "harness-data"
+        source: "harness_harness-data"
         read_only: false
       - type: "volume"
         target: "/data/mirror"
@@ -48,8 +80,10 @@ networks:
   aspire:
     driver: "bridge"
 volumes:
-  harness-data:
+  harness-logs:
     driver: "local"
+  harness_harness-data:
+    external: true
   harness-mirror:
     driver: "local"
   harness-agent:

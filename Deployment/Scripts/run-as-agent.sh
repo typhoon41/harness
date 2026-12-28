@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # The agent can read the environment of every process of its user, so no setting of the harness may reach one.
-for name in "${!Harness__@}"; do
+for name in "${!Harness__@}" "${!Serilog__@}"; do
     unset "$name"
 done
 
