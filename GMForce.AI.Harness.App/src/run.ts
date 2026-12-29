@@ -7,9 +7,11 @@ export interface Run {
     readonly ticketUrl: string;
     readonly status: string;
     readonly isFinished: boolean;
+    readonly isWaitingForHuman: boolean;
     readonly canRetry: boolean;
     readonly createdAt: string;
     readonly finishedAt: string | null;
+    readonly round: number;
     readonly repairRounds: number;
     readonly cost: number;
     readonly activity: string | null;

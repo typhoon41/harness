@@ -1,4 +1,4 @@
-# Plays Azure Boards, GitHub and Claude's API for the container test. The build context is the repository's root.
+# Plays Azure Boards, Jira, GitHub, Claude's API and OpenAI's API for the container test. The build context is the repository's root.
 ARG DOTNET_SDK=11.0.101-resolute
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK}
 WORKDIR /source

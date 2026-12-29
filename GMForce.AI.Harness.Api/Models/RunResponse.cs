@@ -1,5 +1,4 @@
-﻿using GMForce.AI.Harness.Domain.Enumerations;
-using GMForce.AI.Harness.Domain.Models;
+﻿using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Api.Models;
 
@@ -10,9 +9,11 @@ public record RunResponse(
     Uri TicketUrl,
     string Status,
     bool IsFinished,
+    bool IsWaitingForHuman,
     bool CanRetry,
     DateTimeOffset CreatedAt,
     DateTimeOffset? FinishedAt,
+    int Round,
     int RepairRounds,
     decimal Cost,
     string? Activity,
@@ -25,8 +26,8 @@ public record RunResponse(
         ArgumentNullException.ThrowIfNull(observed);
         var run = observed.Run;
         return new RunResponse(run.Id, run.State.Ticket.Reference, run.State.Ticket.Title, run.State.Ticket.Url,
-            run.State.Status.DisplayName, run.IsFinished, run.State.Status == RunStatus.Failed,
-            run.State.CreatedAt, run.State.FinishedAt, run.State.RepairRounds, run.Cost,
-            observed.Activity, run.State.Reason, run.State.Missing, run.State.PullRequestUrl);
+            run.State.Condition.Describe(run.CurrentWork), run.IsFinished, run.State.Condition.IsWaitingForHuman, run.State.Condition.CanRetry,
+            run.State.CreatedAt, run.State.FinishedAt, run.State.Round, run.State.RepairRounds, run.Cost,
+            observed.Activity, run.State.Reason ?? run.State.Question?.Reason, run.State.Missing, run.State.PullRequestUrl);
     }
 }

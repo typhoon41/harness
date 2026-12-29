@@ -72,7 +72,8 @@ export class StatusPage {
         this.shown = next;
         const focused = document.activeElement instanceof HTMLButtonElement ? document.activeElement.value : '';
         const groups = new RunGroups(overview.runs);
-        this.fill('#attention', groups.attention);
+        this.fill('#waiting', groups.waiting);
+        this.fill('#unsolved', groups.unsolved);
         this.fill('#active', groups.active);
         this.fill('#finished', groups.finished);
         if (focused) {

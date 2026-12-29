@@ -1,105 +1,91 @@
-﻿using GMForce.AI.Harness.Domain.Enumerations;
+using GMForce.AI.Harness.Domain.Conditions;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.NDDD.Concepts;
 
 namespace GMForce.AI.Harness.Domain.Models;
 
-/// <summary>One attempt at one ticket, from the readiness check to the pull request.</summary>
-public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
+/// <summary>One attempt at one ticket, from the first stage to the last.</summary>
+public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
 {
+    private readonly List<Notice> _owed = [];
+
     public TicketRunState State { get; private set; } = state;
 
-    public bool IsFinished => State.Status.IsFinished;
+    public bool IsFinished => State.Condition.IsFinished;
+
+    /// <summary>False when the run is over, or when only a person can move it.</summary>
+    public bool IsWorkable => !IsFinished && !State.Condition.IsWaitingForHuman;
+
+    /// <summary>False while nobody knows yet what the ticket will touch.</summary>
+    public bool IsEstimated => State.Fingerprint is not null;
+
+    public bool IsPublished => State.PublishedCommit is not null;
 
     public decimal Cost => State.EarlierCost + State.SessionCost;
 
-    public static TicketRun For(TicketIdentity ticket, string branch, DateTimeOffset now) =>
-        new(Guid.CreateVersion7(now), new TicketRunState(ticket, branch, RunStatus.Queued, now));
+    public static TicketRun For(TicketIdentity ticket, string branch, string firstStage, DateTimeOffset now) =>
+        new(Guid.CreateVersion7(now), new TicketRunState(ticket, branch, firstStage, new Queued(), now));
 
-    /// <summary>A ticket that came back flagged again gets a new run, but only once its old notice has removed the flag.</summary>
-    public bool AllowsNewRun() =>
-        (State.Status == RunStatus.SentBack || State.Status == RunStatus.Cancelled) && State.Notice is null or { IsDelivered: true };
+    public void Begin(DateTimeOffset now) => Change(State with { Condition = new InProgress(), StartedAt = State.StartedAt ?? now });
 
-    public void Check(DateTimeOffset now) => Change(State with
+    public void Enter(string stage) => Change(State with { Stage = stage, Wait = null });
+
+    /// <summary>Goes back to the first stage, because the ticket is not the one that was estimated.</summary>
+    public void Restart(string firstStage) => Change(State with { Stage = firstStage, Round = State.Round + 1, Wait = null });
+
+    public void Ask(Question question) => Change(State with { Condition = new WaitingForHuman(), Question = question, Wait = null });
+
+    /// <summary>Ends the waiting. The run goes on with the stage as soon as there is a free slot.</summary>
+    /// <param name="feedback">What the person wants changed or considered.</param>
+    public void Settle(PersonAnswer answer, string stage, string feedback)
     {
-        Status = RunStatus.Checking,
-        StartedAt = State.StartedAt ?? now,
-        Fingerprint = null,
-        SessionId = null,
-        RepairRounds = 0,
-        Problems = null,
-        EarlierCost = Cost,
-        SessionCost = 0
-    });
-
-    public void Accept(string fingerprint) => Change(State with
-    {
-        Status = RunStatus.Implementing,
-        Fingerprint = fingerprint,
-        EarlierCost = Cost,
-        SessionCost = 0
-    });
-
-    public void Work(Guid sessionId) => Change(State with { SessionId = sessionId });
-
-    public void Spend(decimal sessionCost) => Change(State with { SessionCost = sessionCost });
-
-    public bool TryRepair(string problems, int maximumRounds)
-    {
-        if (State.RepairRounds >= maximumRounds)
-        {
-            return false;
-        }
-
-        Change(State with { RepairRounds = State.RepairRounds + 1, Problems = problems });
-        return true;
+        Rework(stage, feedback);
+        StopWaiting();
+        Change(State with { Reviews = State.Reviews.WithAnswer(answer), FailedTests = 0 });
     }
 
-    public void Publish(PullRequestDraft pullRequest, string checkedCommit) => Change(State with
+    /// <summary>Lets the stage that asked look at the ticket again, because the question may no longer matter.</summary>
+    public void StopWaiting() => Change(State with { Condition = new Queued(), Question = null });
+
+    public void SendBack(string summary, IReadOnlyList<MissingDetail> missing, DateTimeOffset now) =>
+        Finish(State with { Condition = new SentBack(), Reason = summary, Missing = missing }, now);
+
+    public void Complete(DateTimeOffset now) => Finish(State with { Condition = new Completed() }, now);
+
+    public void Fail(string reason, DateTimeOffset now) => Finish(State with { Condition = new Failed(), Reason = reason }, now);
+
+    public void Cancel(string reason, DateTimeOffset now) => Finish(State with { Condition = new Cancelled(), Reason = reason }, now);
+
+    /// <summary>Work that already passed every check continues where it failed; anything else starts over.</summary>
+    public void Retry(string firstStage)
     {
-        Status = RunStatus.Publishing,
-        PullRequest = pullRequest,
-        CheckedCommit = checkedCommit
-    });
-
-    public void SendBack(string summary, IReadOnlyList<MissingDetail> missing, Notice notice, DateTimeOffset now) =>
-        Finish(State with { Status = RunStatus.SentBack, Reason = summary, Missing = missing, Notice = notice }, now);
-
-    public void Complete(Uri pullRequestUrl, Notice notice, DateTimeOffset now) =>
-        Finish(State with { Status = RunStatus.Completed, PullRequestUrl = pullRequestUrl, Notice = notice }, now);
-
-    public void Fail(string reason, Notice notice, DateTimeOffset now) =>
-        Finish(State with { Status = RunStatus.Failed, Reason = reason, Notice = notice }, now);
-
-    public void Cancel(string reason, Notice? notice, DateTimeOffset now) =>
-        Finish(State with { Status = RunStatus.Cancelled, Reason = reason, Notice = notice }, now);
-
-    /// <summary>Work that already passed every check is only published again; anything else starts over.</summary>
-    public void Retry()
-    {
-        if (State.Status != RunStatus.Failed)
+        if (!State.Condition.CanRetry)
         {
             throw new RunNotFailedException();
         }
 
         State = State with
         {
-            Status = State.CheckedCommit is null ? RunStatus.Queued : RunStatus.Publishing,
+            Stage = State.CheckedCommit is null ? firstStage : State.Stage,
+            Condition = new Queued(),
+            Round = State.Round + 1,
+            RepairRounds = 0,
             Reason = null,
-            FinishedAt = null,
-            Notice = null
+            FinishedAt = null
         };
     }
 
-    public void Deliver()
+    /// <summary>The notice is stored and delivered only together with the change of the run that causes it.</summary>
+    public void Owe(Notice notice) => _owed.Add(notice);
+
+    public IReadOnlyList<Notice> TakeOwed()
     {
-        if (State.Notice is { } notice)
-        {
-            State = State with { Notice = notice with { IsDelivered = true } };
-        }
+        Notice[] result = [.. _owed];
+        _owed.Clear();
+        return result;
     }
 
-    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now });
+    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now, Question = null, Wait = null });
 
     private void Change(TicketRunState next)
     {

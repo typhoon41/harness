@@ -6,12 +6,12 @@ namespace GMForce.AI.Harness.Api.Controllers;
 
 [ApiController]
 [Route("api/runs")]
-public class RunsController(IRunControl control) : ControllerBase
+public class RunsController(IRunObserver observer, IRunControl control) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<OverviewResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Observe(CancellationToken cancellationToken) =>
-        Ok(OverviewResponse.From(await control.Observe(cancellationToken)));
+        Ok(OverviewResponse.From(await observer.Observe(cancellationToken)));
 
     [HttpPost("{id:guid}/retry")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -10,6 +10,7 @@
 		<ProjectReference Include="..\GMForce.AI.Harness.Api\GMForce.AI.Harness.Api.csproj" />
 	</ItemGroup>
 	<ItemGroup>
+		<None Include="..\Configuration\agents.example.json" Link="Settings\agents.example.json" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\Configuration\harness.example.json" Link="Settings\harness.example.json" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\GMForce.AI.Harness.Api\appsettings.json" Link="Settings\appsettings.json" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\GMForce.AI.Harness.Api\Prompts\**" LinkBase="Prompts" CopyToOutputDirectory="PreserveNewest" />

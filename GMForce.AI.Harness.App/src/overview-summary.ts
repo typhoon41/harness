@@ -8,8 +8,9 @@ export class OverviewSummary {
         if (overview.pausedUntil) {
             return `The usage allowance is spent. Work continues at ${OverviewSummary.time(overview.pausedUntil)}.`;
         }
-        return overview.lastPoll
+        const reading = overview.lastPoll
             ? `Tickets last read at ${OverviewSummary.time(overview.lastPoll)}.`
             : 'Starting. No tickets read yet.';
+        return [reading, overview.whyNoTicket].filter(Boolean).join(' ');
     };
 }
