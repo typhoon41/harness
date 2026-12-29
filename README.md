@@ -32,7 +32,8 @@ are still read meanwhile.
 
 Only flagged tickets are ever taken, one at a time. If there is none, the harness waits for one. It takes the most urgent one,
 by the ticket's priority and then by its age. While other work is unfinished, a cheap agent compares the ready tickets with it
-and passes over those that would end in a serious conflict. It is asked again only when a ticket or the work has changed.
+and passes over those that would end in a serious conflict. It compares ten tickets at a time, the most urgent ones first, and is
+asked again only when a ticket or the work has changed.
 
 With `MaximumParallelRuns` at 3, no other ticket is taken while
 

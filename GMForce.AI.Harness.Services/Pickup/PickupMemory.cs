@@ -6,6 +6,6 @@ public class PickupMemory
     /// <summary>Why no ticket could be taken. Empty when one could.</summary>
     public string WhyClosed { get; set; } = "";
 
-    /// <summary>The last question that ended without a ticket.</summary>
-    public string? Declined { get; set; }
+    /// <summary>The fingerprints of the comparisons that ended without a ticket.</summary>
+    public IReadOnlyList<string> Declined { get; set; } = [];
 }
