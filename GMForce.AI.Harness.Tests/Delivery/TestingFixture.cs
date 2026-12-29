@@ -51,6 +51,24 @@ internal sealed class TestingFixture
             repair.Prompt.Contains($"as commit {PullRequestStatuses.MergeCommit}", StringComparison.Ordinal)).ShouldEqual((false, true, true));
     }
 
+    /// <remarks>
+    /// The tester gets the current text and misses what it demands in addition. Only then is there something to change again, and the
+    /// new text is estimated before that.
+    /// </remarks>
+    [Test]
+    public async Task EstimateTicketEditedAfterMerge()
+    {
+        await using var harness = new RehearsedHarness(DeliverySettings.Testing);
+        _ = harness.Agent.Asked<TestReport>().Invokes(() => harness.Put(Tickets.Edited)).Returns(TestReports.Failing).Once();
+
+        await harness.Handle(Tickets.Flagged);
+
+        var afterTest = harness.Agent.Requests().SkipWhile(request => request.Answer != typeof(TestReport)).Skip(1).Take(2).ToArray();
+        (afterTest[0].Answer.Name, afterTest[1].Answer.Name, afterTest[1].Prompt.Contains(Tickets.Edited.Sections[0].Text, StringComparison.Ordinal),
+            afterTest[1].Prompt.Contains(TestReports.Failure.Actual, StringComparison.Ordinal))
+            .ShouldEqual((nameof(Estimate), nameof(ImplementationReport), true, true));
+    }
+
     [Test]
     public async Task AcceptJudgementOfPerson()
     {

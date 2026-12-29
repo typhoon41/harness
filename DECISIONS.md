@@ -12,7 +12,8 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   answer would bring a new ticket and perhaps the next question. After a restart the limit counts as reached, because nobody
   knows how it was before.
 - **An agent that fails to compare tickets has chosen none.** The harness asks again when something changes, instead of taking a
-  ticket that nobody compared.
+  ticket that nobody compared. It also asks again after a restart, because somebody may have removed the cause. An answer that
+  names no ticket is stored and survives a restart, so it is paid for only once.
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
 - **An edited ticket is estimated again,** so an agent implements only text that was checked.
@@ -45,8 +46,9 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   the allowed rounds, because they would spend the allowance without an end.
 - **An answer needs a prefix.** The harness writes with its owner's account, and GitHub refuses a review of one's own pull
   request. A prefix also keeps a remark such as "looks good, but" from starting work.
-- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. Only the
-  last line counts, so a person can quote a whole comment and is still heard.
+- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. A
+  person can quote a whole comment and is still heard, because the mark never counts below an answer. The mark of a question
+  is special: what looks like an answer before the first question on a ticket is part of the ticket.
 - **Names of people in an agent's text are broken up** with a character nobody sees. Otherwise an agent could mail strangers in
   the owner's name.
 - **Published commits are never rewritten,** neither by an agent nor by a push with force. A person may have reviewed them.
@@ -64,12 +66,16 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **A merge without a person needs at least one required check,** or the start stops. A review alone does not prove that the change
   builds.
 - **The harness never deploys.** Your build server does that already, so the harness needs no access to it. It reads the named
-  check on the merge commit or a later one, because a build server may skip commits.
+  check on the merge commit or a later one, because a build server may skip commits. A look costs two requests per commit, so it
+  covers the ten newest ones, and all of them before a person is asked.
 - **A failed deployment is a question and no rework.** More often the environment is to blame than the change.
 - **Every look waits for the next `PollInterval`.** The container is reachable only from its own machine, so GitHub cannot call it.
   A run that waits keeps its slot, because it goes on without anybody.
 - **After the merge the ticket's flag no longer matters.** Stopping quietly would leave a change on the base branch that perhaps
   does not work. A run that then cannot go on fails with a comment.
+- **A ticket edited after the merge does not start the run over.** Every comment changes the text, and without a new demand the
+  coding agent would have nothing to commit, so the run would fail. The testing agent gets the current text instead. What it
+  misses goes back to coding, and there the new text is estimated first.
 - **A failed test starts a new branch,** because the old one is merged. Its pull request describes only what is new.
 - **A merge gets a comment on the ticket only.** GitHub already tells everybody who watches the pull request.
 - **Nothing goes to production.** The harness only says when a change is ready.
@@ -113,7 +119,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Operations
 
-- **The database is SQLite, not a server.** One process writes two small tables. A database server would add a container, a
+- **The database is SQLite, not a server.** One process writes a few small tables. A database server would add a container, a
   password and backups without a gain. Change this when several harnesses have to share their runs.
 - **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
   volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.

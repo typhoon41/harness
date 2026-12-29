@@ -35,7 +35,7 @@ public partial class CodexClient(
     private async Task<CodexTranscript> Follow(AgentRequest request, CodexThread thread, GatewayPass pass, CancellationToken cancellationToken)
     {
         var schema = new AnswerSchema(request.Answer);
-        var result = new CodexTranscript(schema, content, request.Profile.Price, thread);
+        var result = new CodexTranscript(schema, content.Hiding(pass.Password), request.Profile.Price, thread);
         var command = commandLine.For(request, schemas.Write(request.Answer, schema), thread.Id, pass);
         await sessions.Follow(request, command, result, thread.Id is not null, cancellationToken);
         return result;

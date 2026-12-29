@@ -87,6 +87,21 @@ internal sealed class GitHubPullRequestsFixture
         ]);
     }
 
+    /// <remarks>A mail program puts the question below the answer, and somebody who copies the text brings its last line along.</remarks>
+    [Test]
+    public async Task ReadAnswerAboveQuestion()
+    {
+        using var github = new FakedGitHub();
+        github.Put("issues/7/comments", Posted.Question(2, "first"), Posted.Comment(3, "Why?\n\n> What now?\n>\n> <!-- harness:first -->"),
+            Posted.Comment(4, "/approve\n\nWhat now?\n\n<!-- harness:first -->"));
+        github.Put("pulls/7/reviews");
+        github.Put("pulls/7/comments");
+
+        var remarks = await github.PullRequests().RemarksAfter(FakedGitHub.PullRequest, "first", Cancellation);
+
+        remarks.Select(remark => remark.Text.Split('\n')[0]).ToArray().ShouldEqual(["Why?", "/approve"]);
+    }
+
     /// <remarks>The question is posted later, so nothing that is already there can be an answer to it.</remarks>
     [Test]
     public async Task ReadNothingBeforeQuestion()

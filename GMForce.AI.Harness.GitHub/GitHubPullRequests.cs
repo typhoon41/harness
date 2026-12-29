@@ -40,7 +40,7 @@ public class GitHubPullRequests(GitHubClient client, HarnessSettings harness) : 
         var lines = await client.List($"pulls/{Number(pullRequest)}/comments", cancellationToken);
         return
         [
-            .. comments.Where(comment => !CommentSignature.IsUnderAny(comment))
+            .. comments.Where(CommentSignature.IsFromPerson)
                 .Concat(reviews.Select(PostedText.OfReview))
                 .Concat(lines.Select(PostedText.OfLine))
                 .Where(text => text.Time >= question.Time && text.Content.Length > 0)

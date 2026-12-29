@@ -10,7 +10,7 @@ public class PickupGates(IEnumerable<IPickupGate> gates, PickupMemory memory, De
         var reason = string.Join(" ", gates.Select(gate => gate.WhyClosed(load)).OfType<string>());
         if (reason.Length > 0 && reason != memory.WhyClosed)
         {
-            decisions.Add(new Decision(Decision.Harness, "take no other ticket for now", reason));
+            decisions.Add(TicketChooser.StageName, new Decision(Decision.Harness, "take no other ticket for now", reason));
         }
 
         memory.WhyClosed = reason;

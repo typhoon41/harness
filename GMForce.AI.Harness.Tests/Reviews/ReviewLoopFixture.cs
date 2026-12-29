@@ -46,6 +46,19 @@ internal sealed class ReviewLoopFixture
             .And.Contain("**Reply of the coding agent:** Done.").And.Contain("Review in round 2: accepted"));
     }
 
+    /// <remarks>Only an ordinal comparison sees the characters without a width.</remarks>
+    [Test]
+    public async Task MakeAuthorsDescriptionSafe()
+    {
+        await using var harness = new RehearsedHarness();
+        harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.Careless);
+
+        await harness.Handle(Tickets.Flagged);
+
+        Assert.That(harness.PullRequests.Description(),
+            Does.StartWith($"{ChangeSets.Reference}\n\nUpdates @\u200Btypes/node. <\u200B!-- draft\n\n").Using(StringComparison.Ordinal));
+    }
+
     [Test]
     public async Task RefuseRewrittenHistory()
     {

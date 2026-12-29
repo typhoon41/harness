@@ -19,6 +19,7 @@ internal static class DeploymentSource
             yield return Row("it deploys only a later commit", new GuardrailData(DeployOnlyLaterCommit, HandledTicket.Merged));
             yield return Row("it fails", new GuardrailData(Fail, Asked));
             yield return Row("a later commit repairs it", new GuardrailData(RepairWithLaterCommit, HandledTicket.Merged));
+            yield return Row("many newer commits hide the one it deployed", new GuardrailData(HideDeployedCommit, HandledTicket.Merged));
             yield return Row("it never says anything",
                 new GuardrailData(harness => harness.Checks.About(PullRequestStatuses.MergeCommit).Returns([]), Asked));
         }
@@ -42,8 +43,19 @@ internal static class DeploymentSource
         AddLaterCommit(harness);
     }
 
-    private static void AddLaterCommit(RehearsedHarness harness) =>
-        A.CallTo(() => harness.Checks.CommitsAfter(PullRequestStatuses.MergeCommit, A<CancellationToken>._)).Returns([LaterCommit]);
+    /// <summary>Ten commits came after the deployed one, and the build server says nothing about any of them.</summary>
+    private static void HideDeployedCommit(RehearsedHarness harness)
+    {
+        string[] newer = [.. Enumerable.Range(1, 10).Select(number => $"newer {number}")];
+        _ = harness.Checks.About(PullRequestStatuses.MergeCommit).Returns([]);
+        _ = A.CallTo(() => harness.Checks.ReportedFor(A<string>.That.Matches(commit => newer.Contains(commit)), A<CancellationToken>._)).Returns([]);
+        AddCommits(harness, [.. newer, LaterCommit]);
+    }
+
+    private static void AddLaterCommit(RehearsedHarness harness) => AddCommits(harness, LaterCommit);
+
+    private static void AddCommits(RehearsedHarness harness, params IReadOnlyList<string> commits) =>
+        _ = A.CallTo(() => harness.Checks.CommitsAfter(PullRequestStatuses.MergeCommit, A<CancellationToken>._)).Returns(commits);
 
     private static TestCaseData Row(string name, GuardrailData data) => new TestCaseData(data).SetArgDisplayNames(name);
 }

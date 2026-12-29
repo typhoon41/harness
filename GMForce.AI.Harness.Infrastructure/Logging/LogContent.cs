@@ -9,6 +9,9 @@ public class LogContent(params IEnumerable<string> secrets)
     public const int LongestPart = 250_000;
     public const string Mask = "***";
 
+    /// <summary>Also hides a secret that did not exist yet when the harness started.</summary>
+    public LogContent Hiding(string secret) => new([.. _secrets, secret]);
+
     public IReadOnlyList<LogPart> Parts(string content)
     {
         var texts = Split(Hide(content)).ToArray();

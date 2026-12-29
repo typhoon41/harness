@@ -24,7 +24,8 @@ answered.
   after the merge it no longer matters, because the change is then in the base branch.
 - It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
   uncommitted files, or one of your verification commands. The agent gets a limited number of rounds to repair it.
-- It never works on text nobody checked: an edited ticket is estimated again.
+- It never writes code for a text nobody checked: an edited ticket is estimated again. When you edit it after the merge, the
+  change is tested against the new text, and the estimate follows only if something is missing.
 - It never merges unless you [switch that on](#after-the-review). Then it merges only the reviewed commit, and only when your
   required checks are green.
 - It never brings anything to production.
@@ -38,7 +39,8 @@ also after a restart. Your answers are still read meanwhile.
 
 Only flagged tickets are ever taken, one at a time. If there is none, the harness waits for one. It takes the most urgent one,
 by the ticket's priority and then by its age. While other work is unfinished, a cheap agent compares the ready tickets with it
-and passes over those that would end in a serious conflict. It is asked again only when a ticket or the work has changed.
+and passes over those that would end in a serious conflict. It compares ten tickets at a time, the most urgent ones first, and is
+asked again only when a ticket or the work has changed.
 
 With `MaximumParallelRuns` at 3, no other ticket is taken while
 
