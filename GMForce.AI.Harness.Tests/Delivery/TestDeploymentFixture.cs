@@ -19,6 +19,18 @@ internal sealed class TestDeploymentFixture
         (await HandledTicket.Read(harness)).ShouldEqual(data.Expected);
     }
 
+    /// <remarks>The harness may have been paused for hours before its first look, while others went on merging.</remarks>
+    [Test]
+    public async Task FindHiddenDeploymentAtFirstLook()
+    {
+        await using var harness = new RehearsedHarness(DeliverySettings.Deployment);
+        DeploymentSource.HideDeployedCommit(harness);
+
+        await harness.Pass(harness.Handle(Tickets.Flagged));
+
+        Assert.That(await harness.LogLines("decisions"), Has.None.Contain("The run waits for"));
+    }
+
     /// <remarks>A failure is known at once, unlike a build server that says nothing.</remarks>
     [Test]
     public async Task ShowWhyDeploymentFailed()
