@@ -34,6 +34,7 @@ services:
     image: "${HARNESS_IMAGE}"
     environment:
       Harness__Claude__OAuthToken: "${CLAUDE_OAUTH_TOKEN}"
+      Harness__Codex__ApiKey: "${OPENAI_API_KEY}"
       Harness__Tickets__Token: "${TICKETS_TOKEN}"
       Harness__GitHub__Token: "${GITHUB_TOKEN}"
       LOGS_PASSWORD: "${LOGS_PASSWORD}"
@@ -62,6 +63,14 @@ services:
         target: "/home/agent/.claude"
         source: "harness-claude"
         read_only: false
+      - type: "volume"
+        target: "/home/agent/.codex"
+        source: "harness-codex"
+        read_only: false
+      - type: "volume"
+        target: "/home/reader/.codex"
+        source: "harness-codex-reader"
+        read_only: false
     networks:
       - "aspire"
     restart: "unless-stopped"
@@ -89,4 +98,8 @@ volumes:
   harness-agent:
     driver: "local"
   harness-claude:
+    driver: "local"
+  harness-codex:
+    driver: "local"
+  harness-codex-reader:
     driver: "local"

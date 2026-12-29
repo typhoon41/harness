@@ -10,4 +10,6 @@ public class AgentSettings
 
     /// <summary>Read by the agent that chooses, so it decides which tickets this one gets.</summary>
     public string GoodFor { get; init; } = "";
+
+    public TokenPrice Price { get; init; } = new();
 }

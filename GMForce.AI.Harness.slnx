@@ -13,7 +13,7 @@
   <Folder Name="/Deployment/Scripts/">
     <File Path="Deployment/Scripts/deploy.sh" />
     <File Path="Deployment/Scripts/generate-compose.sh" />
-    <File Path="Deployment/Scripts/run-as-agent.sh" />
+    <File Path="Deployment/Scripts/run-as.sh" />
     <File Path="Deployment/Scripts/start-harness.sh" />
     <File Path="Deployment/Scripts/stop-run.sh" />
     <File Path="Deployment/Scripts/test-container.sh" />
@@ -38,6 +38,7 @@
   <Project Path="GMForce.AI.Harness.Agents/GMForce.AI.Harness.Agents.csproj" />
   <Project Path="GMForce.AI.Harness.Api/GMForce.AI.Harness.Api.csproj" />
   <Project Path="GMForce.AI.Harness.Claude/GMForce.AI.Harness.Claude.csproj" />
+  <Project Path="GMForce.AI.Harness.Codex/GMForce.AI.Harness.Codex.csproj" />
   <Project Path="GMForce.AI.Harness.Domain/GMForce.AI.Harness.Domain.csproj" />
   <Project Path="GMForce.AI.Harness.GitHub/GMForce.AI.Harness.GitHub.csproj" />
   <Project Path="GMForce.AI.Harness.Host/GMForce.AI.Harness.Host.csproj" />

@@ -3,8 +3,8 @@ Implement the ticket below completely, in the current folder, which is a git wor
 How to work:
 
 1. Read the repository's own instructions (CLAUDE.md, AGENTS.md) and the code around the change first.
-2. Load the matching `conventions:` skills with the Skill tool before you edit a file, and the repository's own skills for
-   that area. Follow them for code, tests and commits.
+2. Load the matching `conventions:` skills before you edit a file, and the repository's own skills for that area
+   (`.claude/skills/<name>/SKILL.md`). Follow them for code, tests and commits.
 3. Change only what the ticket needs. Add or adapt the tests that prove it, and run the checks the repository documents
    for the parts you changed.
 4. Commit everything. One logical change per commit, with a Conventional Commits title, and this line alone in the body of

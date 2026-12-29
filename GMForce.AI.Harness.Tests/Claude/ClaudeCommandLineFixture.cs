@@ -31,7 +31,7 @@ internal sealed class ClaudeCommandLineFixture
 
     private static AgentCommand CommandFor(Guid runId)
     {
-        var profile = new AgentProfile("haiku", ClaudeClient.ProviderName, "a-model", "low", ["Read(./**)"]);
+        var profile = new AgentProfile("haiku", ClaudeProvider.ProviderName, "a-model", "low", ["Read(./**)"]);
         var request = new AgentRequest(runId, "worktree", AgentSession.Create(), profile, "Do it.", typeof(ReviewReport));
         return new ClaudeCommandLine(new HarnessSettings(), new ClaudeCredential()).For(request, new AnswerSchema(request.Answer), false);
     }

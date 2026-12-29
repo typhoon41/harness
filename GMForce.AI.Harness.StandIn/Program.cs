@@ -1,5 +1,6 @@
 ﻿using GMForce.AI.Harness.StandIn.Boards;
 using GMForce.AI.Harness.StandIn.Claude;
+using GMForce.AI.Harness.StandIn.Codex;
 using GMForce.AI.Harness.StandIn.GitHub;
 using GMForce.AI.Harness.StandIn.Scenario;
 
@@ -17,6 +18,7 @@ application.Services.GetRequiredService<RemoteRepository>().Create();
 application.MapBoards();
 application.MapJira();
 application.MapClaude();
+application.MapCodex();
 application.MapGitHub();
 application.MapGet("/verdict", (Verdict verdict) => verdict.Read());
 application.Run();

@@ -8,6 +8,9 @@ public record AgentCommand(Guid Mark, string Folder, IReadOnlyList<string> Words
 {
     public string Input { get; init; } = "";
 
+    /// <summary>Null means the agent's own account, which may change the files it works on.</summary>
+    public Account? Account { get; init; }
+
     /// <summary>Added to the few variables the agent may see.</summary>
     public IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>();
 

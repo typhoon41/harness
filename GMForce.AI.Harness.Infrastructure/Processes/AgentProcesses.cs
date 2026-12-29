@@ -57,7 +57,7 @@ public class AgentProcesses(AgentStartInfo startInfo, WorkplaceSettings settings
         }
         finally
         {
-            await Stop(process, command.Mark);
+            await Stop(process, command);
         }
     }
 
@@ -74,12 +74,13 @@ public class AgentProcesses(AgentStartInfo startInfo, WorkplaceSettings settings
         }
     }
 
-    private async Task Stop(Process process, Guid mark)
+    private async Task Stop(Process process, AgentCommand command)
     {
         if (settings.StopCommand.Length > 0)
         {
-            // It gets a mark of its own, or it would stop itself.
-            var stop = startInfo.For(new AgentCommand(Guid.NewGuid(), settings.AgentFolder, [settings.StopCommand, mark.ToString("N")]));
+            // It gets a mark of its own, or it would stop itself. Only the same user can stop what the command has started.
+            var mark = command.Mark.ToString("N");
+            var stop = startInfo.For(new AgentCommand(Guid.NewGuid(), settings.AgentFolder, [settings.StopCommand, mark]) { Account = command.Account });
             stop.RedirectStandardInput = false;
             var result = await Process.RunAndCaptureTextAsync(stop);
             if (result.ExitStatus.ExitCode != 0)

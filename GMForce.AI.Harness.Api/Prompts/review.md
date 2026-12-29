@@ -6,8 +6,8 @@ How to work:
 
 1. Read the change and the code around it. Read the repository's own instructions (CLAUDE.md, AGENTS.md) for the parts it
    touches.
-2. Load the matching `conventions:` skills with the Skill tool, and the repository's own skills for that area, and judge by
-   the same rules the author had to follow. Load only what fits the changed files.
+2. Load the matching `conventions:` skills, and the repository's own skills for that area (`.claude/skills/<name>/SKILL.md`),
+   and judge by the same rules the author had to follow. Load only what fits the changed files.
 3. The configured build and tests have passed for this commit. Do not run them again. Judge what they cannot: whether the
    change does what the ticket asks in every case, and whether its tests would notice if it did not.
 

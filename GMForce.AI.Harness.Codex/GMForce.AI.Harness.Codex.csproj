@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Yarp.ReverseProxy" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\GMForce.AI.Harness.Agents\GMForce.AI.Harness.Agents.csproj" />
+		<ProjectReference Include="..\GMForce.AI.Harness.Infrastructure\GMForce.AI.Harness.Infrastructure.csproj" />
+	</ItemGroup>
+</Project>

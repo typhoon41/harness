@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.StandIn.Scenario;
 
-/// <summary>Builds the content blocks the played Claude answers with. A relative file name is completed with the working folder.</summary>
+/// <summary>Builds the answers of the played agents, as content blocks of Claude's API.</summary>
 internal static class Answers
 {
     /// <summary>Stands for the reference the assignment asks for, which differs between trackers.</summary>
@@ -11,10 +11,8 @@ internal static class Answers
     /// <summary>Stands for the commits the assignment wants to have reviewed.</summary>
     public const string Range = "COMMIT-RANGE";
 
-    private const string AnswerTool = "StructuredOutput";
-
-    // An agent of the settings that is not the first one for the work, so the harness has to follow the choice.
-    private const string ChosenAgent = "quick";
+    /// <summary>The tool Claude Code offers for the final answer.</summary>
+    public const string AnswerTool = "StructuredOutput";
 
     public static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
 
@@ -59,7 +57,7 @@ internal static class Answers
     });
 
     /// <param name="question">What the ticket leaves open, or null when it is ready.</param>
-    public static JsonObject Estimate(string? question = null) => Tool(AnswerTool, new JsonObject
+    public static JsonObject Estimate(PlayedAgent coder, PlayedAgent reviewer, string? question) => Tool(AnswerTool, new JsonObject
     {
         ["ready"] = question is null,
         ["summary"] = "Rehearsed verdict.",
@@ -72,8 +70,11 @@ internal static class Answers
         ["complexity"] = 1,
         ["complexityReason"] = "It is one new file.",
         ["likelyPaths"] = new JsonArray("."),
-        ["choices"] = new JsonArray(new JsonObject { ["stage"] = "Coding", ["agent"] = ChosenAgent, ["reason"] = "One file needs no more." })
+        ["choices"] = new JsonArray(Choice("Coding", coder), Choice("Review", reviewer))
     });
+
+    private static JsonObject Choice(string stage, PlayedAgent agent) =>
+        new() { ["stage"] = stage, ["agent"] = agent.Name, ["reason"] = "One file needs no more." };
 
     private static JsonObject Report(bool isCompleted, string summary, string title, string description, string humanReason) =>
         Tool(AnswerTool, new JsonObject

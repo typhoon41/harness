@@ -13,6 +13,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\GMForce.AI.Harness.Claude\GMForce.AI.Harness.Claude.csproj" />
+		<ProjectReference Include="..\GMForce.AI.Harness.Codex\GMForce.AI.Harness.Codex.csproj" />
 		<ProjectReference Include="..\GMForce.AI.Harness.GitHub\GMForce.AI.Harness.GitHub.csproj" />
 		<ProjectReference Include="..\GMForce.AI.Harness.Infrastructure\GMForce.AI.Harness.Infrastructure.csproj" />
 	</ItemGroup>

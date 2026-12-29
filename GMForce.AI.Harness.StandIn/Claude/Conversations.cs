@@ -4,24 +4,20 @@ using GMForce.AI.Harness.StandIn.Scenario;
 
 namespace GMForce.AI.Harness.StandIn.Claude;
 
-/// <summary>Decides what the played Claude answers and remembers what it was asked.</summary>
+/// <summary>Decides what the played agents answer and remembers what they were asked.</summary>
 internal sealed class Conversations(TimeProvider clock)
 {
     private const string GateRefusal = "load the convention skills it needs";
     private const string ReadChange = "diff --git";
-    // Part of the name of the model that the chosen agent has in the settings.
-    private const string ChosenModel = "haiku";
     private readonly ConcurrentDictionary<int, (DateTimeOffset First, DateTimeOffset Last)> _work = new();
     private readonly ConcurrentDictionary<int, bool> _gated = new();
     private readonly ConcurrentDictionary<int, bool> _heard = new();
     private readonly ConcurrentDictionary<int, bool> _reviewed = new();
-    private readonly ConcurrentDictionary<string, bool> _coders = new();
-    private int _refusals;
+    private readonly ConcurrentDictionary<int, bool> _interrupted = new();
+    private readonly ConcurrentDictionary<(PlayedAgent Chosen, string Model), bool> _agents = new();
 
-    public bool WasLimited => _refusals > 0;
-
-    /// <summary>True when only the model the estimate asked for has implemented tickets.</summary>
-    public bool FollowedChoice => !_coders.IsEmpty && _coders.Keys.All(model => model.Contains(ChosenModel, StringComparison.Ordinal));
+    /// <summary>True when only the agents the estimates asked for have worked on tickets.</summary>
+    public bool FollowedChoices => !_agents.IsEmpty && _agents.Keys.All(agent => agent.Model.Contains(agent.Chosen.Model, StringComparison.Ordinal));
 
     public bool WasGated(Rehearsal rehearsal) => _gated.ContainsKey(rehearsal.Id);
 
@@ -33,6 +29,8 @@ internal sealed class Conversations(TimeProvider clock)
     /// <summary>True when the coding agent was told what the owner wants.</summary>
     public bool HeardOwner(Rehearsal rehearsal) => _heard.ContainsKey(rehearsal.Id);
 
+    public bool WasInterrupted(Rehearsal rehearsal) => _interrupted.ContainsKey(rehearsal.Id);
+
     /// <summary>True when two tickets were implemented at the same time.</summary>
     public bool Overlapped()
     {
@@ -40,10 +38,11 @@ internal sealed class Conversations(TimeProvider clock)
         return periods.Index().Any(one => periods.Skip(one.Index + 1).Any(other => one.Item.First < other.Last && other.First < one.Item.Last));
     }
 
-    /// <summary>The allowance runs out once, in the middle of the work on one ticket.</summary>
+    /// <summary>True when the allowance runs out with this request.</summary>
     public bool IsLimited(MessageRequest request) =>
-        request is { Assignment.IsCoding: true, Step: 3 } && request.Rehearsal == Rehearsal.Limited
-        && Interlocked.CompareExchange(ref _refusals, 1, 0) == 0;
+        request is { Rehearsal: { } rehearsal, Assignment: { } assignment }
+        && rehearsal.Interruption == new Interruption(assignment.IsCoding, request.Step)
+        && _interrupted.TryAdd(rehearsal.Id, true);
 
     public JsonObject Answer(MessageRequest request)
     {
@@ -52,6 +51,7 @@ internal sealed class Conversations(TimeProvider clock)
             return request.Selection ?? Answers.Text("done");
         }
 
+        _agents[(assignment.AgentFor(rehearsal), request.Model)] = true;
         if (assignment.IsCoding)
         {
             RememberWork(request, rehearsal);
@@ -68,7 +68,6 @@ internal sealed class Conversations(TimeProvider clock)
     private void RememberWork(MessageRequest request, Rehearsal rehearsal)
     {
         var now = clock.GetUtcNow();
-        _coders[request.Model] = true;
         _ = _work.AddOrUpdate(rehearsal.Id, (now, now), (_, period) => (period.First, now));
         if (request.Contains(GateRefusal))
         {

@@ -1,13 +1,17 @@
 using FakeItEasy.Configuration;
 using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Infrastructure.Agents;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
 internal static class FakedAgent
 {
-    /// <summary>The provider of every agent in the example file.</summary>
-    public const string Provider = "Claude";
+    /// <summary>The provider of every agent the stages of the example file name.</summary>
+    private const string Provider = "Claude";
+
+    /// <summary>All providers the example file mentions, without their real clients.</summary>
+    public static IAgentProvider[] Providers => [ProviderCalled(Provider), ProviderCalled("Codex")];
 
     /// <summary>
     /// Takes the first ticket it may choose, finds every ticket ready, finishes every work and accepts every change, until a test tells
@@ -41,4 +45,11 @@ internal static class FakedAgent
 
     public static AgentRequest[] Reviews(this IAgentClient agent) =>
         [.. agent.Requests().Where(request => request.Answer == typeof(ReviewReport))];
+
+    private static IAgentProvider ProviderCalled(string name)
+    {
+        var result = A.Fake<IAgentProvider>();
+        _ = A.CallTo(() => result.Name).Returns(name);
+        return result;
+    }
 }

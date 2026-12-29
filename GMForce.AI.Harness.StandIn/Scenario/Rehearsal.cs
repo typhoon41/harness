@@ -2,7 +2,7 @@
 
 namespace GMForce.AI.Harness.StandIn.Scenario;
 
-/// <summary>What one ticket looks like and how the played Claude behaves for it.</summary>
+/// <summary>What one ticket looks like and how the played agents behave for it.</summary>
 /// <param name="Steps">Answers of the implementation, one per request.</param>
 /// <param name="Repair">Answers after the harness has refused the first result.</param>
 internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyList<JsonObject> Steps, IReadOnlyList<JsonObject> Repair)
@@ -20,13 +20,16 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
     public static readonly Rehearsal Unflagged = new(1, "Unflagged ticket", "other", [], []) { Priority = 1 };
     public static readonly Rehearsal SimilarTag = new(2, "Ticket with a similar tag", $"Not-{Flag}-Yet", [], []) { Priority = 1 };
 
-    public static readonly Rehearsal Vague =
-        new(3, "Vague ticket", $"{Flag}; {OtherTag}", [], []) { Estimation = [Answers.Estimate(MissingQuestion)] };
+    public static readonly Rehearsal Vague = new(3, "Vague ticket", $"{Flag}; {OtherTag}", [], []) { Question = MissingQuestion };
 
     // Taken before any other, so there is work in progress when the harness has to choose the next one.
     public static readonly Rehearsal First = Implemented(4, "Add the first greeting", "First") with { Priority = 1 };
-    public static readonly Rehearsal Second = Implemented(5, "Add the second greeting", "Second");
-    public static readonly Rehearsal Limited = Implemented(6, "Add a greeting while the allowance runs out", "Limited");
+    public static readonly Rehearsal Second = Implemented(5, "Add the second greeting", "Second") with { Coder = PlayedAgent.Foreign };
+
+    public static readonly Rehearsal Limited = Implemented(6, "Add a greeting while the allowance runs out", "Limited") with
+    {
+        Interruption = new(true, 3)
+    };
 
     public static readonly Rehearsal Repaired = new(7, "Add a greeting with a wrong commit first", Flag,
         [.. Change("Repaired", "added something", false), Answers.Implemented("Repaired")],
@@ -38,6 +41,8 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
 
     public static readonly Rehearsal Reworked = Implemented(9, "Add a greeting the reviewer refuses first", "Reworked") with
     {
+        Reviewer = PlayedAgent.Foreign,
+        Interruption = new(false, 2),
         Review = Reviewing(Answers.Reviewed(Finding)),
         ToldInDescription = Finding
     };
@@ -65,7 +70,17 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
     /// <summary>1 is the most urgent.</summary>
     public int Priority { get; init; } = 3;
 
-    public IReadOnlyList<JsonObject> Estimation { get; init; } = [Answers.Estimate()];
+    /// <summary>The agents the estimate chooses.</summary>
+    public PlayedAgent Coder { get; init; } = PlayedAgent.Quick;
+
+    public PlayedAgent Reviewer { get; init; } = PlayedAgent.Thorough;
+
+    /// <summary>What the ticket leaves open, or null when it is ready.</summary>
+    public string? Question { get; init; }
+
+    public Interruption? Interruption { get; init; }
+
+    public IReadOnlyList<JsonObject> Estimation => [Answers.Estimate(Coder, Reviewer, Question)];
 
     /// <summary>Answers after an agent or a person has wanted something else.</summary>
     public IReadOnlyList<JsonObject> Rework { get; init; } = [];

@@ -12,5 +12,7 @@ public class AgentSettingsValidator : AbstractValidator<AgentSettings>
         _ = RuleFor(settings => settings.Model).Required();
         _ = RuleFor(settings => settings.Effort).Required();
         _ = RuleFor(settings => settings.GoodFor).Required();
+        _ = RuleFor(settings => settings.Price).Must(price => Math.Min(price.Input, Math.Min(price.CachedInput, price.Output)) >= 0)
+            .WithMessage("must not be negative.");
     }
 }

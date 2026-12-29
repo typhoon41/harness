@@ -25,6 +25,13 @@
       "Model": "claude-fable-5-2",
       "Effort": "high",
       "GoodFor": "only the hardest tickets, where opus would probably fail"
+    },
+    "astra": {
+      "Provider": "Codex",
+      "Model": "gpt-6-astra",
+      "Effort": "xhigh",
+      "GoodFor": "a second opinion on risky changes, from another company's model",
+      "Price": { "Input": 10, "CachedInput": 1, "Output": 50 }
     }
   },
   "Humans": {

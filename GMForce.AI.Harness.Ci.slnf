@@ -5,6 +5,7 @@
       "GMForce.AI.Harness.Agents\\GMForce.AI.Harness.Agents.csproj",
       "GMForce.AI.Harness.Api\\GMForce.AI.Harness.Api.csproj",
       "GMForce.AI.Harness.Claude\\GMForce.AI.Harness.Claude.csproj",
+      "GMForce.AI.Harness.Codex\\GMForce.AI.Harness.Codex.csproj",
       "GMForce.AI.Harness.Domain\\GMForce.AI.Harness.Domain.csproj",
       "GMForce.AI.Harness.GitHub\\GMForce.AI.Harness.GitHub.csproj",
       "GMForce.AI.Harness.Infrastructure\\GMForce.AI.Harness.Infrastructure.csproj",

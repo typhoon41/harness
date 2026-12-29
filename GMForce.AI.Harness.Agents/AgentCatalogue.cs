@@ -25,6 +25,6 @@ public class AgentCatalogue(ProcessSettings settings)
     public AgentProfile ProfileFor(string stage, string name)
     {
         var agent = settings.Agents[name];
-        return new AgentProfile(name, agent.Provider, agent.Model, agent.Effort, settings.Stages[stage].Tools);
+        return new AgentProfile(name, agent.Provider, agent.Model, agent.Effort, settings.Stages[stage].Tools) { Price = agent.Price };
     }
 }

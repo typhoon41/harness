@@ -9,6 +9,7 @@ export STAND_IN_IMAGE="$2"
 export TICKET_SOURCE="${3:-AzureBoards}"
 export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/Configuration"
 export CLAUDE_OAUTH_TOKEN="stand-in-secret-claude"
+export OPENAI_API_KEY="stand-in-secret-openai"
 export TICKETS_TOKEN="stand-in-secret-tickets"
 export GITHUB_TOKEN="stand-in-secret-github"
 export LOGS_PASSWORD="stand-in-secret-logs"
@@ -36,7 +37,7 @@ verdict() {
 }
 
 compose up --detach
-deadline=$((SECONDS + ${TEST_TIMEOUT:-900}))
+deadline=$((SECONDS + ${TEST_TIMEOUT:-1500}))
 until [[ "$(verdict)" == *'"passed":true'* ]]; do
     if [[ -z "$(compose ps --status running --quiet harness)" ]]; then
         echo "The harness has stopped." >&2
@@ -51,7 +52,7 @@ done
 
 # A log line or an image layer with a secret would be a leak. The scenario's own commands are logged too and contain
 # "stand-in-secret" as a search text, so only the whole values count.
-secrets='stand-in-secret-(claude|tickets|github|logs)'
+secrets='stand-in-secret-(claude|openai|tickets|github|logs)'
 if compose logs --no-color harness | grep -E "$secrets"; then
     echo "The log contains a secret." >&2
     exit 1
@@ -68,6 +69,7 @@ search() {
 }
 search harness "/app /data/harness /data/mirror"
 search agent "/data/agent /home/agent"
+search reader "/home/reader"
 
 # Asks the log store for one entry. The harness sends its entries every few seconds.
 logged() {
@@ -77,6 +79,8 @@ logged() {
 sleep 5
 for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=ToolResult' 'Kind:=ToolError' 'Kind:=result _msg:total_cost_usd' 'Command:git' \
     'Log:=Decisions Stage:=Estimation Choice:="quick does Coding"' 'Log:=Coding _msg:"loaded these skills"' \
+    'Log:=Coding Agent:=foreign _msg:"loaded these skills"' 'Log:=Review Agent:=foreign _msg:"loaded these skills"' \
+    'Stage:=Review Agent:=foreign Kind:=ToolError' \
     'Log:=Decisions Stage:=Pickup Choice:="leave the ticket for later"' 'Log:=Pickup _msg:"compares the tickets"' \
     'Log:=Decisions Stage:=Review Decider:=owner Choice:="wants changes"' 'Log:=Review _msg:"The greeting is too quiet"'; do
     if [[ -z "$(logged "$query")" ]]; then

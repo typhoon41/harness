@@ -33,6 +33,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   reads the same ticket and code.
 - **A choice counts only when the settings allow that agent in that stage.** Otherwise the stage's first agent works, and the
   decision log says so. A ticket can therefore never talk its way to a model that nobody configured.
+- **The example names an agent of OpenAI in no stage,** so the harness starts without its key.
 - **The skills and the plugins' files are allowed in every stage,** whatever `Tools` says. An agent without them would work
   against rules the others follow.
 - **A decision is one line in a log of its own.** An agent's reasoning stays in its session log.
@@ -66,10 +67,26 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   the push do not depend on it. PowerShell's official Linux build is no remedy: it is 178 MB larger than the SDK's own and
   started no faster under load (median 8.5 s against 8.4 s).
 
+## Codex
+
+- **The key stays with the harness.** Codex hands its environment to every command, so a key given to it could be printed by
+  one. It gets a password for one session instead, and `OpenAiGateway` replaces it by the key.
+- **Codex's own sandbox is off.** It needs user namespaces, which a container without privileges does not have. The user
+  Codex runs as sets the limits instead.
+- **The gateway decides whether the budget is spent,** because it sees OpenAI's answer. Codex reports only a text that can change
+  with any version.
+- **OpenAI's rate limits pause everything as well,** once Codex has given up on them. Going on with other agents would need a
+  second kind of pause for a rare case.
+- **WebSockets are refused with `426`.** Codex then uses ordinary requests at once. Any other answer makes it try five times.
+- **`multi_agent`, `remote_plugin` and the web search are off.** The first spends the budget unseen, the second downloads
+  OpenAI's plugins at every start, and the third would carry parts of the code to a search.
+- **The settings of a provider without an agent in any stage are not read.** Its key may be missing.
+
 ## Isolation
 
-- **Two Linux users.** Only `harness` has the tickets and GitHub tokens; Claude and all project commands run as
-  `agent`. The container starts as root and uses `setpriv`, so it needs `SETUID` and `SETGID` and no other capability.
+- **Three Linux users.** Only `harness` has the tickets and GitHub tokens and the OpenAI key; Claude and all project commands run
+  as `agent`. Codex cannot be told which tools it may use, so where it may not change files it runs as `reader`, who owns none.
+  The container starts as root and uses `setpriv`, so it needs `SETUID` and `SETGID` and no other capability.
 - **Two clones.** The harness pushes from its own mirror and takes finished commits as a bundle, so git settings or hooks
   written by generated code never run next to a token.
 - **Generated code could read the Claude token** from Claude Code's process, because both run as `agent`. Accepted: Claude
@@ -82,7 +99,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   password and backups without a gain. Change this when several harnesses have to share their runs.
 - **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
   volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.
-- **Claude's sessions are logged uncut,** tool results included, because the reason for a failure is usually in one. Content
+- **The agents' sessions are logged uncut,** tool results included, because the reason for a failure is usually in one. Content
   over the log store's limit is split, never shortened. They have level Debug, so the container's console stays readable.
 - **The log store has a password although its port is local.** Generated code runs in the same network and could otherwise
   read, forge or flood the logs.

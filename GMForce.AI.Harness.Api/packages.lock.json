@@ -700,6 +700,11 @@
           "Microsoft.IdentityModel.Tokens": "8.16.0"
         }
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "ne1843evDugl0md7Fjzy6QjJrzsjh46ZKbhf8GwBXb5f/gw97J4bxMs0NQKifDuThh/f0bZ0e62NPl1jzTuRqA=="
+      },
       "System.Security.Cryptography.ProtectedData": {
         "type": "Transitive",
         "resolved": "9.0.21",
@@ -713,6 +718,14 @@
         "dependencies": {
           "GMForce.AI.Harness.Agents": "[1.0.0, )",
           "GMForce.AI.Harness.Infrastructure": "[1.0.0, )"
+        }
+      },
+      "gmforce.ai.harness.codex": {
+        "type": "Project",
+        "dependencies": {
+          "GMForce.AI.Harness.Agents": "[1.0.0, )",
+          "GMForce.AI.Harness.Infrastructure": "[1.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
       "gmforce.ai.harness.domain": {
@@ -794,6 +807,15 @@
         "contentHash": "bpfOs8W9r5AwZ65/7IHGDI8eBdd8FgUbLd8aCmaMNN4ZSkcHfXGUnPL+PO/wpGJzw/XQNMLx8tro5H7xf2uL1A==",
         "dependencies": {
           "Serilog": "4.0.0"
+        }
+      },
+      "Yarp.ReverseProxy": {
+        "type": "CentralTransitive",
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "gxtkN3a+9biu9V9Zd5NaTO6VZWXAnS2mhQ0R/VXmSPoTuiQNZsakKikrKpDtKxrL5nUYzbRsHtl40WNq+ZBKKg==",
+        "dependencies": {
+          "System.IO.Hashing": "8.0.0"
         }
       }
     }

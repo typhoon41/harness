@@ -1,6 +1,6 @@
 using Autofac;
+using GMForce.AI.Harness.Infrastructure.Agents;
 using GMForce.AI.Harness.Infrastructure.Configuration;
-using GMForce.AI.Harness.Infrastructure.Logging;
 using GMForce.Bricks.Initialization.Injection;
 
 namespace GMForce.AI.Harness.Claude;
@@ -22,8 +22,7 @@ public class ClaudeModule : Module
     protected override void Load(ContainerBuilder builder)
     {
         _ = builder.RegisterInstance(_credential);
-        _ = builder.RegisterInstance(new LogContent(_credential.OAuthToken));
-        builder.SingleSelfRegistration<SessionLog>();
+        _ = builder.RegisterInstance(new AgentSecret(_credential.OAuthToken));
         builder.SingleSelfRegistration<ClaudeCommandLine>();
         builder.DefaultInterfaceRegistration<ClaudeClient>();
         builder.DefaultInterfaceRegistration<ClaudePluginCheck>();

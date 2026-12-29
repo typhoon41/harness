@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using GMForce.AI.Harness.Agents;
+﻿using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Claude;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Logging;
@@ -16,7 +15,7 @@ internal sealed class ClaudeTranscriptFixture
         var transcript = Transcript();
         _ = data.Lines.Select(transcript.Add).ToArray();
 
-        var outcome = Describe(transcript.Outcome());
+        var outcome = transcript.Outcome().Describe();
 
         outcome.ShouldEqual(data.Expected);
     }
@@ -53,15 +52,4 @@ internal sealed class ClaudeTranscriptFixture
     }
 
     private static ClaudeTranscript Transcript() => new(new AnswerSchema(typeof(MissingDetail)), new LogContent(SettingsValues.Secret));
-
-    private static string Describe(AgentOutcome outcome)
-    {
-        if (outcome is AgentAnswer answer)
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"Answer {((MissingDetail)answer.Content).What} {answer.SessionCost}");
-        }
-        return outcome is UsageSpent spent
-            ? $"Spent {spent.ResetsAt?.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) ?? "unknown"}"
-            : $"Failure {(outcome is AgentFailure failure ? failure.Reason : "")}";
-    }
 }

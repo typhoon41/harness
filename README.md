@@ -24,9 +24,9 @@ answered.
 - It never merges. You do, after the agents have reviewed the pull request.
 - It never rewrites a commit that people could already see. Rework adds commits to the pull request.
 
-When the Claude allowance is spent, whether for five hours or for the week, everything stops: no agent starts, no run goes on
-and no ticket is taken. All of it continues by itself after the reset, in the same sessions, also after a restart. Your answers
-are still read meanwhile.
+When an allowance is spent, everything stops: no agent starts, no run goes on and no ticket is taken. That holds for Claude's
+five hours and week, and for the credit of an OpenAI key. All of it continues by itself after the reset, in the same sessions,
+also after a restart. Your answers are still read meanwhile.
 
 ## Which ticket is next
 
@@ -77,13 +77,14 @@ the token. The harness itself never uses your local Claude.
    both). In `harness.json`, set `Tickets:Source` to `AzureBoards` or `Jira`, fill in that tracker's section and
    `Repository:Url`, and add the commands that prove a change in your repository to `SetupCommands` and
    `VerificationCommands`. In `agents.json`, fill in your two accounts under `Humans`.
-2. Create the three tokens below.
+2. Create the tokens below.
 3. Run `aspire run`. The dashboard asks for the tokens and can keep them in .NET user secrets, outside the repository.
 4. Open <http://localhost:8080> and label a ticket with `Agent-Ready`.
 
 | Parameter | Token | Permissions |
 |---|---|---|
 | `claude-oauth-token` | `claude setup-token`, run in your own terminal | Your Claude subscription |
+| `openai-api-key` | Only for [agents of OpenAI](#agents-of-openai), otherwise leave it empty | Responses: write |
 | `tickets-token` | Azure DevOps personal access token, or a [Jira API token](docs/ticket-sources.md#the-jira-token) | Read and change tickets |
 | `github-token` | Fine-grained GitHub token for the one repository | Contents and Pull requests: read and write |
 
@@ -110,7 +111,8 @@ and is named in the log. Values are never printed.
 | `Tickets:ReadyLabel` | The label or tag that flags a ticket |
 | `Repository:ProtectedPaths` | Files no ticket may change |
 | `Repository:CommitPattern` | What commit and pull request titles must match |
-| `UsagePause` | When to try again if Claude does not say when the allowance resets |
+| `Claude:RunTimeout`, `Codex:RunTimeout` | How long an agent may work without an end. Default one hour |
+| `UsagePause` | When to try again if nobody says when the allowance resets. OpenAI never does |
 | `Templates:ReplacementFolder` | A folder with your own versions of the files in `GMForce.AI.Harness.Api/Prompts` |
 
 Lists are only in `harness.json` and `agents.json`, because .NET would merge two lists entry by entry.
@@ -123,7 +125,8 @@ this file and `MaximumParallelRuns`, then restart. The harness itself knows no m
 | Setting | Meaning |
 |---|---|
 | `Marketplaces`, `Plugins` | The plugins every agent gets in every stage. A missing one stops the start. An agent loads their rules when it needs them |
-| `Agents:<name>` | `Provider` (`Claude`), `Model`, `Effort`, and `GoodFor`: which tickets are worth its price. An agent is chosen by this text |
+| `Agents:<name>` | `Provider` (`Claude` or `Codex`), `Model`, `Effort`, and `GoodFor`: which tickets are worth its price. An agent is chosen by this text. One that no stage names costs nothing and needs no key |
+| `Agents:<name>:Price` | US dollars for a million tokens, only for `Codex`, which does not tell what a session costs. Without it the costs are 0 |
 | `Stages:Pickup` | Compares the ready tickets with the work in progress. Without this stage, the most urgent ticket is taken unseen |
 | `Stages:Estimation` | Reads the ticket, rates it from 1 to 10 and chooses an agent for each later stage |
 | `Stages:Coding` | Implements the ticket, and solves what a review or a person wants changed |
@@ -137,6 +140,18 @@ this file and `MaximumParallelRuns`, then restart. The harness itself knows no m
 
 An agent can correct the choice for the next step once it knows the change: the coding agent names a better reviewer, and a
 reviewer a stronger coding agent.
+
+### Agents of OpenAI
+
+The example has one, `astra`, that no stage names yet. To use it, add it to `Agents` of a stage, for example `Review`, and set
+`openai-api-key`. It works with OpenAI's Codex and gets the same plugins and prompts. This is different from Claude:
+
+- **Budget:** a key has no limit of five hours or a week. Load credit in advance and leave the automatic top-up off. When the
+  credit is spent, everything stops as it does for Claude, and the harness tries again as `UsagePause` says.
+- **`Tools` has no effect,** because Codex knows no such list. In a stage that allows neither `Edit` nor `Write`, Codex runs as a
+  user that can read your code but change nothing. It may still run any other command, also ones that use the network.
+- **The toolkit's hooks do not guard it.** The prompts ask for the rules, and the log shows which ones it has read. The harness's
+  own checks before the push are the same for all agents.
 
 ### Upgrade from a version without `agents.json`
 
@@ -180,7 +195,7 @@ docker run --rm --volume harness_harness-data:/data alpine \
 ## Logs
 
 A second container, `logs`, keeps the logs in [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), which is free
-(Apache 2.0). It holds everything the harness logs and everything Claude does: prompts, text, thinking, each tool call with its
+(Apache 2.0). It holds everything the harness logs and everything the agents do: prompts, text, thinking, each tool call with its
 input and result, cost, and the output of your setup and verification commands. Nothing is cut off; long content is split into
 numbered parts.
 
@@ -192,8 +207,8 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
 | `Log:=Decisions Reference:="AB#7"` | Why one ticket went the way it did: who decided what, instead of what, and the reason |
 | `Log:=Review Reference:="AB#7"` | One stage of one ticket. For the review, that is every finding in full |
 | `Reference:="AB#7"` | Everything about one ticket |
-| `RunId:="<id>" Kind:*` | One run's Claude sessions |
-| `Kind:=ToolCall` | What Claude started. Others: `Prompt`, `Text`, `Thinking`, `ToolResult`, `ToolError`, `result` |
+| `RunId:="<id>" Kind:*` | One run's sessions with the agents. Add `Agent:="opus"` for those of one agent |
+| `Kind:=ToolCall` | What the agents started. Others: `Prompt`, `Text`, `Thinking`, `ToolResult`, `ToolError`, `result` |
 | `Command:npm` | Commands the harness ran, with exit code and output |
 
 - **Kept for** 30 days and up to 20 GB, whichever ends first; the oldest days go first. Both are in
@@ -203,19 +218,22 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
 - **Short files for reading** are in the same folder: `decisions-<date>.log`, and one per stage, such as `coding-<date>.log`.
   Each entry starts with the ticket, the run, the stage, the round and the agent. Whole sessions are only in the store and
   in `harness-<date>.log`.
-- **Sensitive:** the logs contain your source code and the tickets' text. The Claude token is replaced by `***` in what Claude
-  and its commands print, but only in its plain form.
+- **Sensitive:** the logs contain your source code and the tickets' text. The Claude token and the OpenAI key are replaced by
+  `***` in what agents and their commands print, but only in their plain form.
 
 ## Security
 
-- Two users share the container. The harness holds the tickets and GitHub tokens. Claude and your build commands run
-  as `agent`, which cannot read the harness's files or environment and cannot become another user.
+- Three users share the container. The harness holds the tickets and GitHub tokens and the OpenAI key. The agents and your build
+  commands run as `agent`, which cannot read the harness's files or environment and cannot become another user. Codex runs as
+  `reader` where it may not change files.
 - The harness pushes from its own copy of the repository. Nothing the agent configures in git runs next to a token.
 - **The Claude token is different.** Claude Code needs it, and it runs as `agent`. Claude Code does not hand it to the
   commands it starts, but a program run by the same user could still read it from Claude Code's process.
+- **The OpenAI key never leaves the harness.** Codex sends its requests to the harness with a password that is worthless after the
+  session, and the harness adds the key.
 - Generated code has network access, because builds download packages. Keep the container away from networks it does not
   need.
-- Anybody who can flag a ticket can make Claude write code. Limit who can do that on your board.
+- Anybody who can flag a ticket can make an agent write code. Limit who can do that on your board.
 - The status page has no login. It is published on `127.0.0.1` only. On a server, use an SSH tunnel
   (`ssh -L 8080:localhost:8080 server`) or a proxy that asks for a login. The log page is on port 9428 in the same way, and
   has a password, because generated code can reach it from inside.
@@ -223,7 +241,7 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
 ## Move to a server
 
 The server needs an x64 Linux, Docker with the compose plugin, and an Azure Pipelines agent that may use Docker. .NET,
-Node.js, git and Claude Code are in the image. The pipeline in `Deployment/azure-pipelines.yml` always builds the image and
+Node.js, git, Claude Code and Codex are in the image. The pipeline in `Deployment/azure-pipelines.yml` always builds the image and
 tests it. Two settings in `Deployment/Variables/variables.yaml` switch on the rest, for builds of `main`:
 
 - `publishImage` stores the image in the registry. It needs steps 1 and 2.
@@ -235,7 +253,7 @@ tests it. Two settings in `Deployment/Variables/variables.yaml` switch on the re
 2. Service connection `registry-connection` (Docker registry, allowed to push). For `ghcr.io`, the password is a classic
    GitHub token with `write:packages`. A new image there is private until you change its visibility.
 3. Variable group `Production` with the secrets `ClaudeOAuthToken`, `TicketsToken`, `GitHubToken` and `LogsPassword` (any
-   long random text); variable group `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
+   long random text), and `OpenAiApiKey` if a stage has an agent of OpenAI; variable group `release-secrets` as the [toolkit describes](https://github.com/typhoon41/toolkit/blob/main/release/docs/ADOPTING.md).
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
    `application-release` with an exclusive lock. Create both before you set `deployToProduction`, because Azure DevOps
    creates missing ones without any approval.

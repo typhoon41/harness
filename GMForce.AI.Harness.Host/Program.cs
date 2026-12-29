@@ -4,7 +4,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 builder.AddDockerComposeEnvironment("compose").WithDashboard(enabled: false).ConfigureComposeFile(DataVolume.Protect);
 
 var claudeToken = builder.AddParameter("claude-oauth-token", secret: true);
-var ticketsToken = builder.AddParameter("tickets-token", secret: true);
+var openAiKey = builder.AddParameter("openai-api-key", new NoValue(), secret: true);
+var ticketsToken =builder.AddParameter("tickets-token", secret: true);
 var gitHubToken = builder.AddParameter("github-token", secret: true);
 var logsPassword = builder.AddParameter("logs-password", new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true, persist: true);
 
@@ -26,7 +27,10 @@ builder.AddDockerfile("harness", "..", "Deployment/Dockerfile")
     .WithVolume("harness-mirror", "/data/mirror")
     .WithVolume("harness-agent", "/data/agent")
     .WithVolume("harness-claude", "/home/agent/.claude")
+    .WithVolume("harness-codex", "/home/agent/.codex")
+    .WithVolume("harness-codex-reader", "/home/reader/.codex")
     .WithEnvironment("Harness__Claude__OAuthToken", claudeToken)
+    .WithEnvironment("Harness__Codex__ApiKey", openAiKey)
     .WithEnvironment("Harness__Tickets__Token", ticketsToken)
     .WithEnvironment("Harness__GitHub__Token", gitHubToken)
     .WithEnvironment("LOGS_PASSWORD", logsPassword)

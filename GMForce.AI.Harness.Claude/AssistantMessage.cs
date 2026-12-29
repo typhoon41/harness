@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GMForce.AI.Harness.Infrastructure.Agents;
 
 namespace GMForce.AI.Harness.Claude;
 
@@ -11,24 +12,16 @@ public class AssistantMessage(JsonElement message)
     public string? Activity() => Blocks().Select(Describe).LastOrDefault(activity => activity is not null);
 
     public IEnumerable<string> LoadedSkills() => Blocks()
-        .Where(block => Text(block, "type") == "tool_use" && Text(block, "name") == SkillTool && block.TryGetProperty("input", out _))
-        .Select(block => Text(block.GetProperty("input"), "skill"))
+        .Where(block => block.TextOf("type") == "tool_use" && block.TextOf("name") == SkillTool)
+        .Select(block => block.Find("input")?.TextOf("skill"))
         .OfType<string>();
 
-    private static string? Describe(JsonElement block) => Text(block, "type") switch
+    private static string? Describe(JsonElement block) => block.TextOf("type") switch
     {
-        "tool_use" => $"Uses {Text(block, "name")}",
-        "text" => Text(block, "text")?.Split('\n')[0],
+        "tool_use" => $"Uses {block.TextOf("name")}",
+        "text" => block.TextOf("text")?.Split('\n')[0],
         _ => null
     };
 
-    private static string? Text(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()
-            : null;
-
-    private IEnumerable<JsonElement> Blocks() =>
-        message.TryGetProperty("message", out var body) && body.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array
-            ? content.EnumerateArray()
-            : [];
+    private IEnumerable<JsonElement> Blocks() => message.Find("message")?.ItemsOf("content") ?? [];
 }

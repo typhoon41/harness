@@ -37,4 +37,14 @@ internal sealed class LogContentFixture
 
         string.Concat(parts.Select(part => part.Text)).ShouldEqual($"{start}{LogContent.Mask}");
     }
+
+    [Test]
+    public void HideSecretsOfAllProviders()
+    {
+        var content = new LogContent("", "first-secret", "second-secret");
+
+        var hidden = content.Hide("first-secret and second-secret");
+
+        hidden.ShouldEqual($"{LogContent.Mask} and {LogContent.Mask}");
+    }
 }

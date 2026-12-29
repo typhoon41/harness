@@ -1,6 +1,7 @@
 ﻿using Autofac;
 using GMForce.AI.Harness.Api.Security;
 using GMForce.AI.Harness.Claude;
+using GMForce.AI.Harness.Codex;
 using GMForce.AI.Harness.GitHub;
 using GMForce.AI.Harness.Infrastructure.Agents;
 using GMForce.AI.Harness.Infrastructure.AzureBoards;
@@ -41,6 +42,7 @@ internal static class HarnessHost
         _ = builder.Services.AddDbContext<HarnessContext>(options => options.UseSqlite($"Data Source={Path.Combine(folder, DatabaseFile)}"));
         _ = builder.Services.AddMvc([], []);
         _ = builder.Services.AddHealthChecks();
+        _ = builder.Services.AddHttpForwarder();
         _ = builder.Services.AddHostedService<Orchestrator>();
         // Whoever publishes the service terminates HTTPS in front of it.
         _ = builder.Services.PostConfigure<HttpsRedirectionOptions>(options => options.HttpsPort = null);
@@ -55,9 +57,8 @@ internal static class HarnessHost
         _ = container.RegisterModule(new ServicesModule(settings));
         _ = container.RegisterModule<PickupModule>();
         _ = container.RegisterModule<ReviewModule>();
-        _ = container.RegisterModule(new AgentsModule(settings, ClaudeClient.ProviderName));
+        _ = container.RegisterModule(new AgentsModule(settings, new ClaudeProvider(), new CodexProvider()));
         _ = container.RegisterModule(new WorkspaceModule(settings));
-        _ = container.RegisterModule(new ClaudeModule(settings));
         _ = container.RegisterModule(new TicketsModule(settings, new AzureBoardsConnection(), new JiraConnection()));
         _ = container.RegisterModule(new GitHubModule(settings));
         _ = container.RegisterModule<PersistenceModule>();
@@ -77,6 +78,11 @@ internal static class HarnessHost
     {
         ArgumentNullException.ThrowIfNull(application);
         _ = application.MapHealthChecks("/healthz");
+        foreach (var endpoint in application.Services.GetServices<IAgentEndpoint>())
+        {
+            endpoint.Map(application);
+        }
+
         using var scope = application.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<DatabaseUpgrade>().Run();
     }

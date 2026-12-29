@@ -60,9 +60,9 @@ internal sealed class Verdict(Board board, Conversations conversations, RemoteRe
             yield return "Two tickets must be implemented at the same time.";
         }
 
-        if (!conversations.WasLimited)
+        foreach (var rehearsal in Rehearsal.All.Where(rehearsal => rehearsal.Interruption is not null && !conversations.WasInterrupted(rehearsal)))
         {
-            yield return "The allowance must run out once.";
+            yield return $"The allowance must run out in the work on '{rehearsal.Title}'.";
         }
 
         if (!conversations.WasGated(Rehearsal.First))
@@ -70,9 +70,9 @@ internal sealed class Verdict(Board board, Conversations conversations, RemoteRe
             yield return "The toolkit's skill gate must refuse an edit without skills.";
         }
 
-        if (!conversations.FollowedChoice)
+        if (!conversations.FollowedChoices)
         {
-            yield return "Every ticket must be implemented by the agent its estimate chose.";
+            yield return "Every ticket must be implemented and reviewed by the agents its estimate chose.";
         }
     }
 }
