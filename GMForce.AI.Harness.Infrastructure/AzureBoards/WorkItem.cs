@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using System.Text.Json;
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Tickets;
 
@@ -33,7 +32,7 @@ public class WorkItem(JsonElement content, AzureBoardsSettings settings, TicketS
     private TicketIdentity Identity() => new(Id, settings.ReferencePattern.Replace("{id}", Id, StringComparison.Ordinal), Field(TitleField),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/{Uri.EscapeDataString(settings.Project)}/_workitems/edit/{Id}"))
     {
-        Tracker = Tracker.AzureBoards
+        Tracker = AzureBoardsConnection.TrackerName
     };
 
     private string[] Tags() =>

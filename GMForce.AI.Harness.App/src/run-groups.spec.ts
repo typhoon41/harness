@@ -23,7 +23,7 @@ describe('RunGroups', () => {
         {
             name: 'stops asking once the ticket runs again',
             runs: [
-                RunBuilder.build({ id: 'new', status: 'Checking', isFinished: false }),
+                RunBuilder.build({ id: 'new', status: 'Estimation', isFinished: false }),
                 RunBuilder.build({ id: 'old', status: 'Sent back' })
             ],
             expected: { attention: [], active: ['new'], finished: ['old'] }

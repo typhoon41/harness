@@ -1,17 +1,18 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Agents;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Services.Settings;
 using GMForce.NDDD.Contracts;
 
 namespace GMForce.AI.Harness.Services.Usage;
 
-/// <summary>Holds Claude runs back while the usage allowance is spent. The pause is stored, so it survives a restart.</summary>
+/// <summary>Holds every agent back while the usage allowance is spent. The pause is stored, so it survives a restart.</summary>
 public class UsageGate(
     IUsagePauseRetrievalRepository pauses,
     IUsagePauseModificationRepository changes,
     IUnitOfWork unitOfWork,
     HarnessSettings settings,
-    TimeProvider clock)
+    TimeProvider clock) : IAllowance
 {
     private static readonly TimeSpan LongestWait = TimeSpan.FromMinutes(1);
 

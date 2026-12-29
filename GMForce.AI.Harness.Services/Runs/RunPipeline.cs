@@ -1,14 +1,16 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
+using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Runs.Stages;
 using Microsoft.Extensions.Logging;
 
 namespace GMForce.AI.Harness.Services.Runs;
 
 public partial class RunPipeline(
-    IEnumerable<IRunStep> steps,
+    IEnumerable<IStage> stages,
+    StageChain chain,
     IWorkspace workspace,
     RunNotices notices,
     RunJournal journal,
@@ -28,21 +30,21 @@ public partial class RunPipeline(
         {
             while (!run.IsFinished)
             {
-                LogStep(run.Id, run.State.Ticket.Reference, run.State.Status);
-                await steps.Single(step => step.Accepts(run.State.Status)).Execute(run, cancellationToken);
-                await journal.Save(run, cancellationToken);
+                await Advance(run, cancellationToken);
             }
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             LogFailure(exception, run.Id, run.State.Ticket.Reference);
-            var reason = exception is RunFailedException ? exception.Message : "An unexpected error stopped the run. The harness log has the details.";
-            run.Fail(reason, notices.Failed(reason), clock.GetUtcNow());
+            var reason = exception is RunFailedException or AgentFailedException
+                ? exception.Message
+                : "An unexpected error stopped the run. The harness log has the details.";
+            run.Fail(reason, clock.GetUtcNow());
+            run.Owe(notices.Failed(run, reason));
             await journal.Save(run, cancellationToken);
         }
 
-        // A failed run keeps its worktree, so somebody can look at it before retrying.
-        if (run.State.Status != RunStatus.Failed)
+        if (!run.State.Condition.KeepsWorktree)
         {
             await workspace.Remove(run.Id, run.State.Branch, cancellationToken);
         }
@@ -51,13 +53,23 @@ public partial class RunPipeline(
     public async Task Stop(TicketRun run, CancellationToken cancellationToken)
     {
         using var scope = RunScope(logger, run.Id, run.State.Ticket.Reference);
-        run.Cancel("Stopped from the status page.", notices.Stopped(), clock.GetUtcNow());
+        run.Cancel("Stopped from the status page.", clock.GetUtcNow());
+        run.Owe(notices.Stopped(run));
         await journal.Save(run, cancellationToken);
         await workspace.Remove(run.Id, run.State.Branch, cancellationToken);
     }
 
-    [LoggerMessage(LogLevel.Information, "Run {RunId} for {Reference}: {Status}")]
-    private partial void LogStep(Guid runId, string reference, RunStatus status);
+    private async Task Advance(TicketRun run, CancellationToken cancellationToken)
+    {
+        run.Begin(clock.GetUtcNow());
+        LogStage(run.Id, run.State.Ticket.Reference, run.State.Stage);
+        var outcome = await stages.Single(stage => stage.Name == run.State.Stage).Execute(run, cancellationToken);
+        outcome.Apply(run, chain, clock.GetUtcNow());
+        await journal.Save(run, cancellationToken);
+    }
+
+    [LoggerMessage(LogLevel.Information, "Run {RunId} for {Reference}: {Stage}")]
+    private partial void LogStage(Guid runId, string reference, string stage);
 
     [LoggerMessage(LogLevel.Error, "Run {RunId} for {Reference} failed")]
     private partial void LogFailure(Exception exception, Guid runId, string reference);

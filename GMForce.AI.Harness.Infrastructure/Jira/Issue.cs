@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Tickets;
 
@@ -24,7 +23,7 @@ public class Issue(JsonElement content, JiraSettings settings, TicketSettings ti
     private TicketIdentity Identity() => new(Key, settings.ReferencePattern.Replace("{id}", Key, StringComparison.Ordinal), TextOf("summary"),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/browse/{Key}"))
     {
-        Tracker = Tracker.Jira
+        Tracker = JiraConnection.TrackerName
     };
 
     private string[] Labels() => Member("fields", "labels") is { ValueKind: JsonValueKind.Array } labels

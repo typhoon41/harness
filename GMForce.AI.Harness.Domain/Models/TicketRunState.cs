@@ -1,8 +1,9 @@
-﻿using GMForce.AI.Harness.Domain.Enumerations;
+using GMForce.AI.Harness.Domain.Conditions;
 
 namespace GMForce.AI.Harness.Domain.Models;
 
-public record TicketRunState(TicketIdentity Ticket, string Branch, RunStatus Status, DateTimeOffset CreatedAt)
+/// <param name="Stage">The name of the stage the run is in, or ended in.</param>
+public record TicketRunState(TicketIdentity Ticket, string Branch, string Stage, RunCondition Condition, DateTimeOffset CreatedAt)
 {
     public DateTimeOffset? StartedAt { get; init; }
     public DateTimeOffset? FinishedAt { get; init; }
@@ -13,12 +14,12 @@ public record TicketRunState(TicketIdentity Ticket, string Branch, RunStatus Sta
     public Guid? SessionId { get; init; }
     public int RepairRounds { get; init; }
 
-    /// <summary>What the last round left wrong, for Claude to repair in the next one.</summary>
+    /// <summary>What the last round left wrong, for the agent to repair in the next one.</summary>
     public string? Problems { get; init; }
 
     public decimal EarlierCost { get; init; }
 
-    /// <summary>Claude reports the total of the whole session, so each answer replaces the value before it.</summary>
+    /// <summary>An agent reports the total of the whole session, so each answer replaces the value before it.</summary>
     public decimal SessionCost { get; init; }
 
     public string? Reason { get; init; }
@@ -26,5 +27,4 @@ public record TicketRunState(TicketIdentity Ticket, string Branch, RunStatus Sta
     public PullRequestDraft? PullRequest { get; init; }
     public string? CheckedCommit { get; init; }
     public Uri? PullRequestUrl { get; init; }
-    public Notice? Notice { get; init; }
 }

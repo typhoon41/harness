@@ -1,4 +1,5 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Tests.Host;
 
@@ -18,11 +19,13 @@ internal sealed record HandledTicket(string Status, bool IsFlagged, int Comments
     {
         var runs = await harness.Runs();
         return new HandledTicket(
-            runs is [var latest, ..] ? latest.State.Status.DisplayName : "None",
+            runs is [var latest, ..] ? StatusOf(latest) : "None",
             harness.Board[ticketId].IsFlagged,
             harness.Tickets.Comments().Length,
-            harness.Claude.Implementations().Length,
+            harness.Agent.Implementations().Length,
             harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length,
             harness.PullRequests.CallsTo(nameof(IPullRequestPublisher.Open)).Length);
     }
+
+    public static string StatusOf(TicketRun run) => run.State.Condition.Describe(run.State.Stage);
 }

@@ -1,4 +1,5 @@
-﻿using Autofac;
+using Autofac;
+using GMForce.AI.Harness.Infrastructure.Persistence.Notices;
 using GMForce.AI.Harness.Infrastructure.Persistence.TicketRuns;
 using GMForce.AI.Harness.Infrastructure.Persistence.UsagePauses;
 using GMForce.Bricks.Initialization.Injection;
@@ -16,6 +17,8 @@ public class PersistenceModule : Module
         builder.DefaultInterfaceRegistration<EventsStore>();
         builder.DefaultInterfaceRegistration<TicketRunRetrievalRepository>();
         builder.DefaultInterfaceRegistration<TicketRunModificationRepository>();
+        builder.DefaultInterfaceRegistration<NoticeRetrievalRepository>();
+        builder.DefaultInterfaceRegistration<NoticeModificationRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseRetrievalRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseModificationRepository>();
         builder.RegisterSelfLifetimeScope<DatabaseUpgrade>();

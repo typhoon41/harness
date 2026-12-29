@@ -1,34 +1,33 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
-using GMForce.AI.Harness.Services.Runs;
+using GMForce.NDDD.Contracts;
 
 namespace GMForce.AI.Harness.Services.Scheduling;
 
 /// <summary>Posts owed comments. A crash in between repeats the delivery, which the ticket source recognises by its key.</summary>
-public class NoticeDelivery(ITicketSource tickets, ITicketRunRetrievalRepository runs, RunJournal journal)
+public class NoticeDelivery(
+    ITicketSource tickets,
+    INoticeRetrievalRepository notices,
+    INoticeModificationRepository changes,
+    IUnitOfWork unitOfWork)
 {
     public async Task DeliverAll(CancellationToken cancellationToken)
     {
-        foreach (var run in await runs.OwingNotice(cancellationToken))
+        foreach (var notice in await notices.Owed(cancellationToken))
         {
-            if (run.State.Notice is { IsDelivered: false } notice)
-            {
-                await Deliver(run, notice, cancellationToken);
-            }
+            await Deliver(notice, cancellationToken);
         }
     }
 
-    private async Task Deliver(TicketRun run, Notice notice, CancellationToken cancellationToken)
+    private async Task Deliver(Notice notice, CancellationToken cancellationToken)
     {
-        // A retried run owes a second notice, so the key also names the attempt's end.
-        var key = $"{run.Id:N}-{run.State.FinishedAt?.ToUnixTimeSeconds()}";
-        await tickets.Comment(run.State.Ticket.Id, key, notice.Text, cancellationToken);
+        await tickets.Comment(notice.TicketId, notice.Key, notice.Text, cancellationToken);
         if (notice.RemovesFlag)
         {
-            await tickets.RemoveFlag(run.State.Ticket.Id, cancellationToken);
+            await tickets.RemoveFlag(notice.TicketId, cancellationToken);
         }
 
-        run.Deliver();
-        await journal.Save(run, cancellationToken);
+        await changes.Remove(notice, cancellationToken);
+        _ = await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

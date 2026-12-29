@@ -1,8 +1,7 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using GMForce.AI.Harness.Domain.Claude;
+﻿using System.Globalization;
+using GMForce.AI.Harness.Agents;
+using GMForce.AI.Harness.Claude;
 using GMForce.AI.Harness.Domain.Models;
-using GMForce.AI.Harness.Infrastructure.Claude;
 using GMForce.AI.Harness.Tests.Claude.Sources;
 using GMForce.AI.Harness.Tests.Host;
 
@@ -41,15 +40,14 @@ internal sealed class ClaudeTranscriptFixture
             .And.Contain("\"additionalProperties\":false").And.Contain("Every missing detail."));
     }
 
-    [SuppressMessage("Maintainability", "CA1508:Avoid dead conditional code", Justification = "The analyzer does not understand union types yet.")]
-    private static string Describe(ClaudeOutcome outcome)
+    private static string Describe(AgentOutcome outcome)
     {
-        if (outcome is ClaudeAnswer answer)
+        if (outcome is AgentAnswer answer)
         {
             return string.Create(CultureInfo.InvariantCulture, $"Answer {((ReadinessVerdict)answer.Content).Summary} {answer.SessionCost}");
         }
         return outcome is UsageSpent spent
             ? $"Spent {spent.ResetsAt?.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) ?? "unknown"}"
-            : $"Failure {(outcome is ClaudeFailure failure ? failure.Reason : "")}";
+            : $"Failure {(outcome is AgentFailure failure ? failure.Reason : "")}";
     }
 }
