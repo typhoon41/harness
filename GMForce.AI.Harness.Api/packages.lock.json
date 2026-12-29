@@ -736,7 +736,8 @@
           "GMForce.Bricks": "[1.0.0, )",
           "Markdig": "[1.6.0, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.1, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )"
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "Serilog.Sinks.Map": "[2.0.0, )"
         }
       },
       "gmforce.ai.harness.services": {
@@ -784,6 +785,15 @@
         "dependencies": {
           "Microsoft.Extensions.Http.Diagnostics": "11.1.0",
           "Microsoft.Extensions.Resilience": "11.1.0"
+        }
+      },
+      "Serilog.Sinks.Map": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "bpfOs8W9r5AwZ65/7IHGDI8eBdd8FgUbLd8aCmaMNN4ZSkcHfXGUnPL+PO/wpGJzw/XQNMLx8tro5H7xf2uL1A==",
+        "dependencies": {
+          "Serilog": "4.0.0"
         }
       }
     }
