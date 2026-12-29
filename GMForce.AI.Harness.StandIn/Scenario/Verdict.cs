@@ -5,13 +5,13 @@ using GMForce.AI.Harness.StandIn.GitHub;
 namespace GMForce.AI.Harness.StandIn.Scenario;
 
 /// <summary>Compares what the harness has done so far with what the scenario expects at its end.</summary>
-internal sealed class Verdict(Board board, PullRequests pullRequests, Conversations conversations, RemoteRepository repository)
+internal sealed class Verdict(Board board, Conversations conversations, RemoteRepository repository, PublicationVerdict publication)
 {
     private const string FailureComment = "The implementation stopped.";
 
     public object Read()
     {
-        string[] open = [.. Untouched(), .. SentBack(), .. Rehearsal.Publishable.SelectMany(Published), .. Refused(), .. Overall()];
+        string[] open = [.. Untouched(), .. SentBack(), .. Rehearsal.Publishable.SelectMany(publication.Read), .. Refused(), .. Overall()];
         return new { passed = open.Length == 0, open };
     }
 
@@ -29,42 +29,24 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
     private IEnumerable<string> SentBack()
     {
         if (board.Find(Rehearsal.Vague.Id) is not { Tags: Rehearsal.OtherTag, Comments: [var comment] }
-            || !comment.Contains(Rehearsal.MissingQuestion, StringComparison.Ordinal))
+            || !comment.Text.Contains(Rehearsal.MissingQuestion, StringComparison.Ordinal))
         {
             yield return $"'{Rehearsal.Vague.Title}' must lose only its flag and get one comment with the question.";
         }
+
         if (conversations.WasAsked(Rehearsal.Vague))
         {
             yield return $"'{Rehearsal.Vague.Title}' must not be implemented.";
         }
     }
 
-    private IEnumerable<string> Published(Rehearsal rehearsal)
-    {
-        var prefix = $"agent/{board.NameOf(rehearsal)}-";
-        var reference = board.ReferenceTo(rehearsal);
-        var opened = pullRequests.Opened.Where(candidate => candidate.Head.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
-        if (opened is not [{ Draft: false } pullRequest] || !pullRequest.Body.StartsWith($"{reference}\n", StringComparison.Ordinal))
-        {
-            yield return $"'{rehearsal.Title}' needs exactly one pull request that mentions the ticket.";
-            yield break;
-        }
-        if (repository.Commits(pullRequest.Head) is not [var commit, ..] || !commit.Contains($"|{reference}", StringComparison.Ordinal))
-        {
-            yield return $"'{rehearsal.Title}' needs a pushed branch with a commit that mentions the ticket.";
-        }
-        if (board.Find(rehearsal.Id) is not { Comments: [var comment] } || !comment.Contains(pullRequest.Url, StringComparison.Ordinal))
-        {
-            yield return $"'{rehearsal.Title}' needs one comment with the pull request.";
-        }
-    }
-
     private IEnumerable<string> Refused()
     {
-        if (board.Find(Rehearsal.Trespassing.Id) is not { Comments: [var comment] } || !comment.Contains(FailureComment, StringComparison.Ordinal))
+        if (board.Find(Rehearsal.Trespassing.Id) is not { Comments: [var comment] } || !comment.Text.Contains(FailureComment, StringComparison.Ordinal))
         {
             yield return $"'{Rehearsal.Trespassing.Title}' must fail with one comment.";
         }
+
         if (repository.Branches().Length > Rehearsal.Publishable.Count + 1)
         {
             yield return "A branch was pushed that must not exist.";
@@ -77,13 +59,20 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
         {
             yield return "Two tickets must be implemented at the same time.";
         }
-        if (!conversations.WasLimited)
+
+        foreach (var rehearsal in Rehearsal.All.Where(rehearsal => rehearsal.Interruption is not null && !conversations.WasInterrupted(rehearsal)))
         {
-            yield return "The allowance must run out once.";
+            yield return $"The allowance must run out in the work on '{rehearsal.Title}'.";
         }
-        if (!conversations.WasGated(Rehearsal.First))
+
+        if (!conversations.WasGated)
         {
             yield return "The toolkit's skill gate must refuse an edit without skills.";
+        }
+
+        if (!conversations.FollowedChoices)
+        {
+            yield return "Every ticket must be implemented and reviewed by the agents its estimate chose.";
         }
     }
 }

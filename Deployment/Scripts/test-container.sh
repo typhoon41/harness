@@ -9,6 +9,7 @@ export STAND_IN_IMAGE="$2"
 export TICKET_SOURCE="${3:-AzureBoards}"
 export HARNESS_CONFIG="$root/GMForce.AI.Harness.StandIn/Configuration"
 export CLAUDE_OAUTH_TOKEN="stand-in-secret-claude"
+export OPENAI_API_KEY="stand-in-secret-openai"
 export TICKETS_TOKEN="stand-in-secret-tickets"
 export GITHUB_TOKEN="stand-in-secret-github"
 export LOGS_PASSWORD="stand-in-secret-logs"
@@ -36,7 +37,7 @@ verdict() {
 }
 
 compose up --detach
-deadline=$((SECONDS + ${TEST_TIMEOUT:-600}))
+deadline=$((SECONDS + ${TEST_TIMEOUT:-1500}))
 until [[ "$(verdict)" == *'"passed":true'* ]]; do
     if [[ -z "$(compose ps --status running --quiet harness)" ]]; then
         echo "The harness has stopped." >&2
@@ -51,7 +52,7 @@ done
 
 # A log line or an image layer with a secret would be a leak. The scenario's own commands are logged too and contain
 # "stand-in-secret" as a search text, so only the whole values count.
-secrets='stand-in-secret-(claude|tickets|github|logs)'
+secrets='stand-in-secret-(claude|openai|tickets|github|logs)'
 if compose logs --no-color harness | grep -E "$secrets"; then
     echo "The log contains a secret." >&2
     exit 1
@@ -68,6 +69,7 @@ search() {
 }
 search harness "/app /data/harness /data/mirror"
 search agent "/data/agent /home/agent"
+search reader "/home/reader"
 
 # Asks the log store for one entry. The harness sends its entries every few seconds.
 logged() {
@@ -75,7 +77,12 @@ logged() {
         --data-urlencode "query=$1" --data-urlencode "limit=1" http://logs:9428/select/logsql/query
 }
 sleep 5
-for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=ToolResult' 'Kind:=ToolError' 'Kind:=result _msg:total_cost_usd' 'Command:git'; do
+for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=ToolResult' 'Kind:=ToolError' 'Kind:=result _msg:total_cost_usd' 'Command:git' \
+    'Log:=Decisions Stage:=Estimation Choice:="quick does Coding"' 'Log:=Coding _msg:"loaded these skills"' \
+    'Log:=Coding Agent:=foreign _msg:"loaded these skills"' 'Log:=Review Agent:=foreign _msg:"loaded these skills"' \
+    'Stage:=Review Agent:=foreign Kind:=ToolError' \
+    'Log:=Decisions Stage:=Pickup Choice:="leave the ticket for later"' 'Log:=Pickup _msg:"compares the tickets"' \
+    'Log:=Decisions Stage:=Review Decider:=owner Choice:="wants changes"' 'Log:=Review _msg:"The greeting is too quiet"'; do
     if [[ -z "$(logged "$query")" ]]; then
         echo "The log store has no entry for: $query" >&2
         exit 1
@@ -85,6 +92,18 @@ if [[ -n "$(logged "~\"$secrets\"")" ]]; then
     echo "The log store contains a secret." >&2
     exit 1
 fi
+# The files for reading: one with the decisions and one per stage, each entry with its ticket and run. A ticket that is
+# still being chosen has no run.
+labelled() {
+    if ! compose exec -T --user harness harness sh -c "grep --quiet --extended-regexp '$2' /data/harness/logs/$1-*.log"; then
+        echo "The log file of '$1' is missing or has no labels." >&2
+        exit 1
+    fi
+}
+for log in decisions estimation coding publishing review handover; do
+    labelled "$log" '[A-Z]+[#-][0-9]+ run=[0-9a-f-]{36} stage='
+done
+labelled pickup 'stage=Pickup'
 # Generated code reaches the store over the network, so it must not be able to read or write there.
 for path in select/logsql/query?query=* insert/jsonline; do
     answer="$(compose exec -T --user agent harness sh -c "curl --silent --output /dev/null --write-out '%{http_code}' 'http://logs:9428/$path'")"

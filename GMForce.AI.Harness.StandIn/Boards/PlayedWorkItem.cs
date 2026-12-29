@@ -1,23 +1,34 @@
-﻿namespace GMForce.AI.Harness.StandIn.Boards;
+﻿using GMForce.AI.Harness.StandIn.Scenario;
 
-internal sealed record PlayedWorkItem(int Id, string Title, string Tags, int Revision, IReadOnlyList<string> Comments)
+namespace GMForce.AI.Harness.StandIn.Boards;
+
+/// <param name="Priority">From 1 for the most urgent to 3.</param>
+/// <param name="Comments">What the harness has written.</param>
+internal sealed record PlayedWorkItem(int Id, string Title, string Tags, int Priority, int Revision, IReadOnlyList<PlayedComment> Comments)
 {
+    private static readonly string[] JiraPriorities = ["Highest", "High", "Medium"];
+
     public object ToResponse() => new
     {
         id = Id,
         rev = Revision,
-        fields = new Dictionary<string, string>
+        fields = new Dictionary<string, object>
         {
             ["System.Title"] = Title,
             ["System.State"] = "New",
             ["System.Tags"] = Tags,
-            ["System.Description"] = "<div>Please&nbsp;do this.</div>"
+            ["System.Description"] = "<div>Please&nbsp;do this.</div>",
+            ["Microsoft.VSTS.Common.Priority"] = Priority
         }
     };
 
-    public object CommentsToResponse() => new
+    public object CommentsToResponse(DateTimeOffset now) => new
     {
-        comments = Comments.Select(text => new { text, createdBy = new { displayName = "Somebody" } })
+        comments = Owner.Page(Comments, now).Select(comment => new
+        {
+            text = comment.Text,
+            createdBy = new { displayName = "Somebody", uniqueName = Owner.Account }
+        })
     };
 
     public object ToIssue() => new
@@ -25,14 +36,22 @@ internal sealed record PlayedWorkItem(int Id, string Title, string Tags, int Rev
         key = $"{Board.JiraProject}-{Id}",
         names = new { description = "Description" },
         renderedFields = new { description = "<p>Please&nbsp;do this.</p>" },
-        fields = new { summary = Title, status = new { name = "To Do" }, labels = Split() }
+        fields = new { summary = Title, status = new { name = "To Do" }, labels = Split(), priority = new { name = JiraPriorities[Priority - 1] } }
     };
 
-    public object CommentsToIssue() => new
+    public object CommentsToIssue(DateTimeOffset now)
     {
-        total = Comments.Count,
-        comments = Comments.Select(renderedBody => new { renderedBody, author = new { displayName = "Somebody" } })
-    };
+        var page = Owner.Page(Comments, now);
+        return new
+        {
+            total = page.Length,
+            comments = page.Select(comment => new
+            {
+                renderedBody = comment.Text,
+                author = new { displayName = "Somebody", accountId = Owner.Account }
+            })
+        };
+    }
 
     public PlayedWorkItem Without(string tag) => this with { Tags = string.Join("; ", Split().Where(other => other != tag)) };
 

@@ -67,6 +67,15 @@
           "Microsoft.Extensions.Resilience": "11.1.0"
         }
       },
+      "Serilog.Sinks.Map": {
+        "type": "Direct",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "bpfOs8W9r5AwZ65/7IHGDI8eBdd8FgUbLd8aCmaMNN4ZSkcHfXGUnPL+PO/wpGJzw/XQNMLx8tro5H7xf2uL1A==",
+        "dependencies": {
+          "Serilog": "4.0.0"
+        }
+      },
       "FluentValidation": {
         "type": "Transitive",
         "resolved": "12.2.0",
@@ -571,6 +580,9 @@
         "resolved": "9.0.21",
         "contentHash": "zyXIA630BG8DQnWzzS6WATjnnzXdelvJaW9U/qajt+09JV7Xvu8YuvQdwLldmPF4W5jYS76811eGcDdXxGYmfw=="
       },
+      "gmforce.ai.harness.agents": {
+        "type": "Project"
+      },
       "gmforce.ai.harness.domain": {
         "type": "Project",
         "dependencies": {
@@ -580,6 +592,7 @@
       "gmforce.ai.harness.services": {
         "type": "Project",
         "dependencies": {
+          "GMForce.AI.Harness.Agents": "[1.0.0, )",
           "GMForce.AI.Harness.Domain": "[1.0.0, )"
         }
       },

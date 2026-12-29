@@ -1,0 +1,3 @@
+- **{{weight}}** in {{place}}: {{what}}
+  - Why: {{why}}
+  - Suggestion: {{suggestion}}

@@ -16,6 +16,7 @@ services:
     image: "${STAND_IN_IMAGE}"
     environment:
       Tokens__Claude: "${CLAUDE_OAUTH_TOKEN}"
+      Tokens__OpenAi: "${OPENAI_API_KEY}"
       TicketSource: "${TICKET_SOURCE}"
       Tokens__Tickets: "${TICKETS_TOKEN}"
       Tokens__GitHub: "${GITHUB_TOKEN}"

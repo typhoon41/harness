@@ -8,6 +8,7 @@ export class RunBuilder {
         ticketUrl: 'https://boards.example/1',
         status: 'Failed',
         isFinished: true,
+        isWaitingForHuman: false,
         canRetry: true,
         createdAt: '2026-12-18T10:00:00Z',
         finishedAt: null,

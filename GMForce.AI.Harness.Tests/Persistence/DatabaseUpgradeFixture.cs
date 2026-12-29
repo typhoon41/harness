@@ -1,4 +1,3 @@
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Infrastructure.Persistence;
 using GMForce.AI.Harness.Infrastructure.Persistence.TicketRuns;
 using GMForce.AI.Harness.Tests.Host;
@@ -53,8 +52,8 @@ internal sealed class DatabaseUpgradeFixture
 
         var isRefused = IsRefused(context);
 
-        var pending = await context.Database.GetPendingMigrationsAsync(Cancellation);
-        (isRefused, pending.Count()).ShouldEqual((true, 1));
+        var applied = await context.Database.GetAppliedMigrationsAsync(Cancellation);
+        (isRefused, applied.Last()).ShouldEqual((true, StoredRuns.BeforeTrackers));
     }
 
     private static bool IsRefused(HarnessContext context)
@@ -83,7 +82,7 @@ internal sealed class DatabaseUpgradeFixture
             NullLogger<DatabaseUpgrade>.Instance).Run();
 
     private static async Task<string[]> StoredReferences(HarnessContext context) =>
-        [.. (await new TicketRunRetrievalRepository(context, Tracker.AzureBoards).Unfinished(Cancellation)).Select(run => run.State.Ticket.Reference)];
+        [.. (await new TicketRunRetrievalRepository(context, Trackers.AzureBoards).Unfinished(Cancellation)).Select(run => run.State.Ticket.Reference)];
 
     private static async Task<long> CopiedRuns(DatabaseFolder folder)
     {

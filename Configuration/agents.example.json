@@ -1,0 +1,91 @@
+{
+  "Marketplaces": [ "typhoon41/toolkit" ],
+  "Plugins": [ "conventions@toolkit" ],
+  "Agents": {
+    "haiku": {
+      "Provider": "Claude",
+      "Model": "claude-haiku-5-5",
+      "Effort": "low",
+      "GoodFor": "renames, texts, configuration, and other changes that need no thought about the design"
+    },
+    "sonnet": {
+      "Provider": "Claude",
+      "Model": "claude-sonnet-5-6",
+      "Effort": "medium",
+      "GoodFor": "ordinary features and fixes in one area, with their tests"
+    },
+    "opus": {
+      "Provider": "Claude",
+      "Model": "claude-opus-5-6",
+      "Effort": "high",
+      "GoodFor": "work across several areas, migrations, concurrency, security"
+    },
+    "fable": {
+      "Provider": "Claude",
+      "Model": "claude-fable-5-2",
+      "Effort": "high",
+      "GoodFor": "only the hardest tickets, where opus would probably fail"
+    },
+    "astra": {
+      "Provider": "Codex",
+      "Model": "gpt-6-astra",
+      "Effort": "xhigh",
+      "GoodFor": "a second opinion on risky changes, from another company's model",
+      "Price": { "Input": 10, "CachedInput": 1, "Output": 50 }
+    }
+  },
+  "Humans": {
+    "owner": {
+      "GitHub": "",
+      "Tracker": ""
+    }
+  },
+  "Stages": {
+    "Pickup": {
+      "Agents": [ "haiku" ],
+      "Tools": [
+        "Read(./**)",
+        "Bash(git log *)"
+      ]
+    },
+    "Estimation": {
+      "Agents": [ "sonnet" ],
+      "Tools": [
+        "Read(./**)",
+        "Bash(git log *)"
+      ]
+    },
+    "Coding": {
+      "Agents": [ "sonnet", "haiku", "opus", "fable" ],
+      "Humans": [ "owner" ],
+      "Tools": [
+        "Read(./**)",
+        "Edit(./**)",
+        "Bash(git add *)",
+        "Bash(git commit *)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git mv *)",
+        "Bash(git restore *)",
+        "Bash(git rm *)",
+        "Bash(git show *)",
+        "Bash(git status *)",
+        "Bash(dotnet *)",
+        "Bash(npm *)",
+        "Bash(npx *)"
+      ]
+    },
+    "Review": {
+      "Agents": [ "opus", "sonnet", "haiku" ],
+      "Humans": [ "owner" ],
+      "Reviewers": 1,
+      "MaximumRounds": 3,
+      "Tools": [
+        "Read(./**)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git show *)"
+      ]
+    }
+  }
+}

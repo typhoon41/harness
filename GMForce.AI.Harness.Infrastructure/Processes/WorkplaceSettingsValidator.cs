@@ -11,6 +11,7 @@ public class WorkplaceSettingsValidator : AbstractValidator<WorkplaceSettings>
         _ = RuleFor(settings => settings.SharedFolder).Required();
         _ = RuleFor(settings => settings.AgentFolder).Required();
         _ = RuleFor(settings => settings.AgentHome).Required();
+        _ = RuleFor(settings => settings.ReaderHome).Required();
         _ = RuleFor(settings => settings.AgentVariables).Required();
         _ = RuleFor(settings => settings.Shell).Required();
         _ = RuleFor(settings => settings.CommandTimeout).Positive();

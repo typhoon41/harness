@@ -11,7 +11,10 @@ public sealed class AgentRepository(AgentProcesses processes, MirrorGit mirror, 
     private readonly SemaphoreSlim _changing = new(1, 1);
     private readonly string _folder = Path.Combine(workplace.AgentFolder, "repository");
 
-    private string Base => $"refs/remotes/{Origin}/{settings.Repository.BaseBranch}";
+    /// <summary>What git calls the base branch in every worktree.</summary>
+    public string BaseBranch => $"{Origin}/{settings.Repository.BaseBranch}";
+
+    private string Base => $"refs/remotes/{BaseBranch}";
 
     public string WorktreeFolder(Guid runId) => Path.Combine(workplace.AgentFolder, "worktrees", runId.ToString("N"));
 
