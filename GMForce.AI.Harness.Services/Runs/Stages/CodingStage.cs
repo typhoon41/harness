@@ -45,10 +45,12 @@ public partial class CodingStage(
         }
 
         decisions.Add(run, new Decision(coder.Name, "the change is finished", report.Summary));
-        return await Inspect(run, new PullRequestDraft(report.PullRequestTitle, report.PullRequestDescription), worktree, cancellationToken);
+        var pullRequest = new PullRequestDraft(report.PullRequestTitle, report.PullRequestDescription);
+        return await Inspect(run, coder.Name, pullRequest, worktree, cancellationToken);
     }
 
-    private async Task<StageOutcome> Inspect(TicketRun run, PullRequestDraft pullRequest, Worktree worktree, CancellationToken cancellationToken)
+    private async Task<StageOutcome> Inspect(TicketRun run, string coder, PullRequestDraft pullRequest, Worktree worktree,
+        CancellationToken cancellationToken)
     {
         var changes = await workspace.Collect(worktree, cancellationToken);
         var problems = await inspection.Problems(changes, pullRequest, worktree, run.State.Ticket.Reference, cancellationToken);
@@ -58,12 +60,12 @@ public partial class CodingStage(
             return new Advance(new Decision(Decision.Harness, "the change may be published", $"Every check passed for commit {changes.Head}."));
         }
 
-        LogProblems(problems);
+        LogProblems(coder, problems);
         return run.CanRepair(settings.Claude.MaximumRepairRounds)
             ? new Repair(problems)
             : throw new RunFailedException($"The change still has problems after {run.State.RepairRounds} repair rounds.\n\n{problems}");
     }
 
-    [LoggerMessage(LogLevel.Information, "The change has problems:\n{Problems}")]
-    private partial void LogProblems(string problems);
+    [LoggerMessage(LogLevel.Information, "The change of {Agent} has problems:\n{Problems}")]
+    private partial void LogProblems(string agent, string problems);
 }

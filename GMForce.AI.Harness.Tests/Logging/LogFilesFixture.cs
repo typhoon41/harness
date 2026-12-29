@@ -38,7 +38,7 @@ internal sealed class LogFilesFixture
         (await harness.LogLines("coding")).ShouldEqual(
         [
             "AB#7 stage=Coding round=1 agent= | Coding starts, round 1",
-            "AB#7 stage=Coding round=1 agent= | The change has problems:",
+            "AB#7 stage=Coding round=1 agent=haiku | The change of haiku has problems:",
             "- The pull request title 'Button' does not follow the commit convention.",
             "AB#7 stage=Coding round=2 agent= | Coding starts, round 2"
         ]);
