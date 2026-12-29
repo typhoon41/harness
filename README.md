@@ -46,7 +46,8 @@ With `MaximumParallelRuns` at 3, no other ticket is taken while
 - more than 3 tickets wait for you, and from then on until fewer than 3 do. So at most 6 tickets are ever unfinished;
 - the last ticket is not estimated yet, because only then is it known what it touches.
 
-The log says why a ticket has to wait: search for `Log:=Decisions Stage:=Pickup`.
+The [status page](#the-status-page) says why no ticket is taken. The log also says why the agent passed one over: search for
+`Log:=Decisions Stage:=Pickup`.
 
 ## When you are asked
 
@@ -73,6 +74,20 @@ request with every reviewer's findings. If there is no pull request yet, it is a
 
 **GitHub sends no mail about what your own account does,** and the harness uses your account. In your
 [notification settings](https://github.com/settings/notifications), turn on *Include your own updates*.
+
+## The status page
+
+<http://localhost:8080> shows every run with its ticket, pull request and cost, and at the top when work continues after a spent
+allowance, or why no ticket is taken.
+
+| Group | What you find there |
+|---|---|
+| Waiting for your answer | The question, where to answer it, and the words to start with |
+| Failed or sent back | The reason or the missing details. *Retry* continues a failed run |
+| In progress | The stage and its agents, what they are doing, or what the run waits for, such as a check. *Stop* ends the run and removes the flag |
+| Finished | The latest runs that are over |
+
+A higher round than 1 means that the work went back: to repair a failed check, after a review or a test, or after your answer.
 
 ## After the review
 

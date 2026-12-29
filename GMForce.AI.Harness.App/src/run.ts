@@ -11,6 +11,7 @@ export interface Run {
     readonly canRetry: boolean;
     readonly createdAt: string;
     readonly finishedAt: string | null;
+    readonly round: number;
     readonly repairRounds: number;
     readonly cost: number;
     readonly activity: string | null;

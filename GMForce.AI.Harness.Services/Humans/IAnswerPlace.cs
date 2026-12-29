@@ -6,6 +6,9 @@ namespace GMForce.AI.Harness.Services.Humans;
 /// <summary>A page where people are asked and where they answer.</summary>
 public interface IAnswerPlace
 {
+    /// <summary>What people call the page.</summary>
+    string Name { get; }
+
     /// <summary>True for exactly one place per run.</summary>
     bool Covers(TicketRun run);
 

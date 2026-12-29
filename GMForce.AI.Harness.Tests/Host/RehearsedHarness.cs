@@ -101,6 +101,13 @@ internal sealed class RehearsedHarness : IAsyncDisposable
 
     public Task Control(Func<IRunControl, Task> action) => Use(action);
 
+    /// <summary>What the status page shows.</summary>
+    public async Task<Overview> Observe()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IRunObserver>().Observe(Cancellation);
+    }
+
     public async Task<IReadOnlyList<TicketRun>> Runs()
     {
         await using var scope = _services.CreateAsyncScope();

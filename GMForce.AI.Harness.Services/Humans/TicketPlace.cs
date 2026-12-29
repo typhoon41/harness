@@ -8,6 +8,8 @@ namespace GMForce.AI.Harness.Services.Humans;
 /// <summary>The only page people know before there is a pull request.</summary>
 public class TicketPlace(ITicketSource tickets, RunNotices notices, AnswerReminder reminder) : IAnswerPlace
 {
+    public string Name => "ticket";
+
     public bool Covers(TicketRun run) => !run.IsPublished;
 
     public IReadOnlyList<Notice> Pose(TicketRun run, string reason, IReadOnlyList<Person> wanted) =>

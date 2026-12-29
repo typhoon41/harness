@@ -45,6 +45,7 @@ public class ServicesModule(SettingsReader settings) : Module
         builder.RegisterSelfLifetimeScope<NoticeDelivery>();
         builder.RegisterAllImplementationsIn(typeof(INoticeChannel).Assembly, typeof(INoticeChannel));
         builder.DefaultInterfaceRegistration<RunControl>();
+        builder.DefaultInterfaceRegistration<RunObserver>();
         builder.SingleSelfRegistration<OrchestratorCondition>();
         builder.SingleSelfRegistration<RunScheduler>();
     }

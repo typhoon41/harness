@@ -3,6 +3,11 @@ namespace GMForce.AI.Harness.Domain.Models;
 /// <content>What the agents find out about the ticket and do for it.</content>
 public partial class TicketRun
 {
+    /// <summary>The stage and the agents that were chosen for it, for people to read.</summary>
+    public string CurrentWork => State.ChoicesFor(State.Stage) is { Count: > 0 } choices
+        ? $"{State.Stage} by {string.Join(" and ", choices.Select(choice => choice.Agent))}"
+        : State.Stage;
+
     /// <param name="choices">Who really does the later stages, which can differ from what the estimate proposed.</param>
     public void Accept(string fingerprint, Estimate estimate, IReadOnlyList<AgentChoice> choices) => Change(State with
     {

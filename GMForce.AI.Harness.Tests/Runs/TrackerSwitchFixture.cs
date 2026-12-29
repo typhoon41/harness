@@ -67,11 +67,10 @@ internal sealed class TrackerSwitchFixture
     {
         await using var before = await WithWaitingRun();
         await using var after = before.RestartedOn(Trackers.Jira);
-        Overview? overview = null;
 
-        await after.Control(async control => overview = await control.Observe(Cancellation));
+        var overview = await after.Observe();
 
-        overview?.Runs.Single().Activity.ShouldEqual("Waits until AzureBoards is the ticket source again.");
+        overview.Runs.Single().Activity.ShouldEqual("Waits until AzureBoards is the ticket source again.");
     }
 
     private static async Task<RehearsedHarness> WithWaitingRun()

@@ -17,6 +17,10 @@ public class HumanGate(IEnumerable<IAnswerPlace> places, HumanCatalogue humans, 
         return new AskHuman(decider, new Question(notices[0].Key, reason, approvedStage), notices);
     }
 
+    /// <summary>Reminds people who read about the question somewhere else.</summary>
+    public string HowToAnswer(TicketRun run) =>
+        $"Answer on the {PlaceOf(run).Name}, and start with {AnswerPrefix.Approve} or {AnswerPrefix.RequestChanges}.";
+
     /// <summary>Oldest first, with the people's names from the settings.</summary>
     public async Task<IReadOnlyList<PersonRemark>> RemarksOn(TicketRun run, Question question, CancellationToken cancellationToken)
     {

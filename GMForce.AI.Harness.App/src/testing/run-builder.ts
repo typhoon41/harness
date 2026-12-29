@@ -12,6 +12,7 @@ export class RunBuilder {
         canRetry: true,
         createdAt: '2026-12-18T10:00:00Z',
         finishedAt: null,
+        round: 1,
         repairRounds: 0,
         cost: 0,
         activity: null,

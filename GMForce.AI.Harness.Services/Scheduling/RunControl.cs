@@ -1,4 +1,3 @@
-using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
@@ -9,28 +8,14 @@ namespace GMForce.AI.Harness.Services.Scheduling;
 
 public class RunControl(
     ITicketRunRetrievalRepository runs,
-    IUsagePauseRetrievalRepository pauses,
     INoticeModificationRepository notices,
     RunJournal journal,
     RunPipeline pipeline,
     DecisionLog decisions,
     StageChain chain,
     RunScheduler scheduler,
-    OrchestratorCondition condition,
-    IAgentActivity activity,
-    ActiveTracker tracker,
-    TimeProvider clock) : IRunControl
+    ActiveTracker tracker) : IRunControl
 {
-    private const int ShownRuns = 100;
-
-    public async Task<Overview> Observe(CancellationToken cancellationToken)
-    {
-        var recent = await runs.Recent(ShownRuns, cancellationToken);
-        var pause = await pauses.Current(cancellationToken);
-        return new Overview(condition.LastPoll, condition.Problem, pause.IsActive(clock.GetUtcNow()) ? pause.ResumesAt : null,
-            [.. recent.Select(run => new ObservedRun(run, ActivityOf(run)))]);
-    }
-
     public async Task<bool> Retry(Guid runId, CancellationToken cancellationToken)
     {
         if (await FindWorkable(runId, cancellationToken) is not { } run)
@@ -67,10 +52,6 @@ public class RunControl(
         scheduler.Wake();
         return true;
     }
-
-    private string? ActivityOf(TicketRun run) => run.IsFinished || tracker.Owns(run)
-        ? activity.Latest(run.Id)
-        : $"Waits until {run.State.Ticket.Tracker} is the ticket source again.";
 
     private async Task<TicketRun?> FindWorkable(Guid runId, CancellationToken cancellationToken)
     {

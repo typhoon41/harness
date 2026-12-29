@@ -51,11 +51,10 @@ internal sealed class AnswerFixture
         await using var harness = await WithQuestion();
         harness.PullRequests.Answer(new Remark(SettingsValues.Owner, "Fine."));
         await harness.Continue();
-        Overview? overview = null;
 
-        await harness.Control(async control => overview = await control.Observe(Cancellation));
+        var overview = await harness.Observe();
 
-        overview?.Runs.Single().Activity.ShouldEqual("Your answer was not understood. It has to start with /approve or /request-changes.");
+        overview.Runs.Single().Activity.ShouldEqual("Your answer was not understood. It has to start with /approve or /request-changes.");
     }
 
     [Test]

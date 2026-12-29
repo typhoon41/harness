@@ -12,6 +12,8 @@ public class PullRequestPlace(IPullRequests pullRequests, RunNotices notices, Re
     /// <summary>Leaves room for the findings in the same comment.</summary>
     private const int LongestReason = 10_000;
 
+    public string Name => "pull request";
+
     public bool Covers(TicketRun run) => run.IsPublished;
 
     public IReadOnlyList<Notice> Pose(TicketRun run, string reason, IReadOnlyList<Person> wanted) =>

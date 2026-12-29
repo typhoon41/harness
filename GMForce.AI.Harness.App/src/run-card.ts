@@ -7,8 +7,9 @@ export class RunCard {
     private static readonly facts = (run: Run): string => {
         const started = new Date(run.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
         const cost = run.cost.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+        const round = run.round > 1 ? `, round: ${run.round}` : '';
         const repairs = run.repairRounds > 0 ? `, repair rounds: ${run.repairRounds}` : '';
-        return `Started ${started}, ${cost}${repairs}`;
+        return `Started ${started}, ${cost}${round}${repairs}`;
     };
 
     private static readonly missingItem = (detail: MissingDetail): HTMLLIElement => {
@@ -32,7 +33,7 @@ export class RunCard {
     private readonly describe = (card: HTMLElement, run: Run): void => {
         PageElements.show(PageElements.find(card, '.run-status'), run.status);
         PageElements.show(PageElements.find(card, '.run-facts'), RunCard.facts(run));
-        PageElements.show(PageElements.find(card, '.run-detail'), [run.reason, run.activity].filter(Boolean).join(' '));
+        PageElements.show(PageElements.find(card, '.run-detail'), [run.reason, run.activity].filter(Boolean).join('\n'));
         const missing = PageElements.find<HTMLElement>(card, '.missing-list');
         missing.hidden = run.missing.length === 0;
         missing.replaceChildren(...run.missing.map(RunCard.missingItem));
