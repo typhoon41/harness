@@ -6,6 +6,11 @@ namespace GMForce.AI.Harness.Domain.Models;
 /// <param name="Channel">The name of the channel that delivers it.</param>
 public record Notice(Guid Id, string Key, Guid RunId, string Tracker, string TicketId, string Channel, string Text, bool RemovesFlag)
 {
+    /// <summary>Starts the key of every question. The other keys are numbers, so a question can be told from what needs no answer.</summary>
+    public const string QuestionMark = "question";
+
+    public Notice AsQuestion() => this with { Key = $"{QuestionMark}{Key}" };
+
     public static Notice For(TicketRun run, string channel, string text, DateTimeOffset now)
     {
         var id = Guid.CreateVersion7(now);

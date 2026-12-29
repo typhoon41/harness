@@ -45,8 +45,9 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   the allowed rounds, because they would spend the allowance without an end.
 - **An answer needs a prefix.** The harness writes with its owner's account, and GitHub refuses a review of one's own pull
   request. A prefix also keeps a remark such as "looks good, but" from starting work.
-- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. Only the
-  last line counts, so a person can quote a whole comment and is still heard.
+- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. A
+  person can quote a whole comment and is still heard, because the mark never counts below an answer. The mark of a question
+  is special: what looks like an answer before the first question on a ticket is part of the ticket.
 - **Names of people in an agent's text are broken up** with a character nobody sees. Otherwise an agent could mail strangers in
   the owner's name.
 - **Published commits are never rewritten,** neither by an agent nor by a push with force. A person may have reviewed them.
