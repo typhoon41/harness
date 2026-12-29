@@ -12,14 +12,20 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK} AS service
 WORKDIR /source
 COPY Directory.Build.props Directory.Build.targets Directory.Packages.props BannedSymbols.txt .editorconfig ./
+COPY GMForce.AI.Harness.Agents/GMForce.AI.Harness.Agents.csproj GMForce.AI.Harness.Agents/packages.lock.json GMForce.AI.Harness.Agents/
 COPY GMForce.AI.Harness.Domain/GMForce.AI.Harness.Domain.csproj GMForce.AI.Harness.Domain/packages.lock.json GMForce.AI.Harness.Domain/
 COPY GMForce.AI.Harness.Services/GMForce.AI.Harness.Services.csproj GMForce.AI.Harness.Services/packages.lock.json GMForce.AI.Harness.Services/
 COPY GMForce.AI.Harness.Infrastructure/GMForce.AI.Harness.Infrastructure.csproj GMForce.AI.Harness.Infrastructure/packages.lock.json GMForce.AI.Harness.Infrastructure/
+COPY GMForce.AI.Harness.Claude/GMForce.AI.Harness.Claude.csproj GMForce.AI.Harness.Claude/packages.lock.json GMForce.AI.Harness.Claude/
+COPY GMForce.AI.Harness.GitHub/GMForce.AI.Harness.GitHub.csproj GMForce.AI.Harness.GitHub/packages.lock.json GMForce.AI.Harness.GitHub/
 COPY GMForce.AI.Harness.Api/GMForce.AI.Harness.Api.csproj GMForce.AI.Harness.Api/packages.lock.json GMForce.AI.Harness.Api/
 RUN dotnet restore GMForce.AI.Harness.Api --locked-mode
+COPY GMForce.AI.Harness.Agents/ GMForce.AI.Harness.Agents/
 COPY GMForce.AI.Harness.Domain/ GMForce.AI.Harness.Domain/
 COPY GMForce.AI.Harness.Services/ GMForce.AI.Harness.Services/
 COPY GMForce.AI.Harness.Infrastructure/ GMForce.AI.Harness.Infrastructure/
+COPY GMForce.AI.Harness.Claude/ GMForce.AI.Harness.Claude/
+COPY GMForce.AI.Harness.GitHub/ GMForce.AI.Harness.GitHub/
 COPY GMForce.AI.Harness.Api/ GMForce.AI.Harness.Api/
 RUN dotnet publish GMForce.AI.Harness.Api --no-restore --configuration Release --output /app
 COPY --from=page /source/dist /app/wwwroot

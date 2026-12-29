@@ -1,0 +1,19 @@
+{
+  "Marketplaces": [ "typhoon41/toolkit" ],
+  "Plugins": [ "conventions@toolkit" ],
+  "Agents": {
+    "estimator": { "Provider": "Claude", "Model": "claude-sonnet-5-5", "Effort": "medium", "GoodFor": "reading a ticket" },
+    "quick": { "Provider": "Claude", "Model": "claude-haiku-5-5", "Effort": "low", "GoodFor": "one new file" },
+    "thorough": { "Provider": "Claude", "Model": "claude-opus-5-5", "Effort": "high", "GoodFor": "everything else" }
+  },
+  "Stages": {
+    "Estimation": {
+      "Agents": [ "estimator" ],
+      "Tools": [ "Read(./**)", "Bash(git log *)" ]
+    },
+    "Coding": {
+      "Agents": [ "thorough", "quick" ],
+      "Tools": [ "Read(./**)", "Edit(./**)", "Bash(git add *)", "Bash(git commit *)" ]
+    }
+  }
+}

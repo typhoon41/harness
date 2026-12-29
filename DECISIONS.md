@@ -8,7 +8,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   queries can lag. An empty flag setting stops the start, so it can never mean "take everything".
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
-- **An edited ticket is checked again,** so Claude implements only text that was checked.
+- **An edited ticket is estimated again,** so an agent implements only text that was checked.
 - **One tracker at a time, chosen by a setting.** Azure Boards and Jira Cloud are implemented; `ITicketSource` is the seam
   for others. Both share one token setting, so switching never leaves an unused secret behind.
 - **A run belongs to the tracker its ticket came from.** After a switch it waits instead of failing, because Jira also
@@ -17,6 +17,16 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   look like "no tickets" and "ticket deleted".
 - **Settings that moved stop the start.** Ignoring an old flag setting would silently pick up nothing.
 - **The harness opens normal pull requests and never merges.** Model reviews are planned, not missing.
+
+## Agents
+
+- **The estimate chooses the agents, in the call that checks the ticket.** A separate router would pay for a second call that
+  reads the same ticket and code.
+- **A choice counts only when the settings allow that agent in that stage.** Otherwise the stage's first agent works, and the
+  decision log says so. A ticket can therefore never talk its way to a model that nobody configured.
+- **The skills and the plugins' files are allowed in every stage,** whatever `Tools` says. An agent without them would work
+  against rules the others follow.
+- **A decision is one line in a log of its own.** An agent's reasoning stays in its session log.
 
 ## Claude Code
 

@@ -1,4 +1,3 @@
-﻿using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Host;
@@ -14,7 +13,7 @@ internal sealed class TrackerSwitchFixture
     public async Task WorkOnlyOnTheNewTracker()
     {
         await using var before = await WithWaitingRun();
-        await using var after = before.RestartedOn(Tracker.Jira);
+        await using var after = before.RestartedOn(Trackers.Jira);
         after.Clock.Advance(TimeSpan.FromMinutes(1));
 
         await after.Handle(Tickets.SameIdInJira);
@@ -26,11 +25,11 @@ internal sealed class TrackerSwitchFixture
     public async Task KeepOwedNoticeForItsTracker()
     {
         await using var before = new RehearsedHarness();
-        before.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.NotReady);
+        before.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
         before.Put(Tickets.Flagged);
         await before.TakeFlagged();
         await before.WorkAll(Cancellation);
-        await using var after = before.RestartedOn(Tracker.Jira);
+        await using var after = before.RestartedOn(Trackers.Jira);
 
         await after.DeliverNotices();
         await before.DeliverNotices();
@@ -42,9 +41,9 @@ internal sealed class TrackerSwitchFixture
     public async Task ContinueAfterSwitchingBack()
     {
         await using var before = await WithWaitingRun();
-        await using var between = before.RestartedOn(Tracker.Jira);
+        await using var between = before.RestartedOn(Trackers.Jira);
         await between.WorkAll(Cancellation);
-        await using var after = between.RestartedOn(Tracker.AzureBoards);
+        await using var after = between.RestartedOn(Trackers.AzureBoards);
 
         await after.Handle(Tickets.Flagged);
 
@@ -55,7 +54,7 @@ internal sealed class TrackerSwitchFixture
     public async Task RefuseToStopWaitingRun()
     {
         await using var before = await WithWaitingRun();
-        await using var after = before.RestartedOn(Tracker.Jira);
+        await using var after = before.RestartedOn(Trackers.Jira);
         var waiting = (await after.Runs()).Single();
 
         var cancel = () => after.Control(control => control.Cancel(waiting.Id, Cancellation));
@@ -67,7 +66,7 @@ internal sealed class TrackerSwitchFixture
     public async Task ExplainWhyRunWaits()
     {
         await using var before = await WithWaitingRun();
-        await using var after = before.RestartedOn(Tracker.Jira);
+        await using var after = before.RestartedOn(Trackers.Jira);
         Overview? overview = null;
 
         await after.Control(async control => overview = await control.Observe(Cancellation));
@@ -84,5 +83,5 @@ internal sealed class TrackerSwitchFixture
     }
 
     private static async Task<string[]> Statuses(RehearsedHarness harness) =>
-        [.. (await harness.Runs()).Select(run => $"{run.State.Ticket.Tracker.DisplayName}: {run.State.Status.DisplayName}")];
+        [.. (await harness.Runs()).Select(run => $"{run.State.Ticket.Tracker}: {HandledTicket.StatusOf(run)}")];
 }

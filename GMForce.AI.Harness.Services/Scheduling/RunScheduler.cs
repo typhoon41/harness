@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Settings;
@@ -14,7 +15,7 @@ namespace GMForce.AI.Harness.Services.Scheduling;
 public partial class RunScheduler(
     IServiceScopeFactory scopes,
     HarnessSettings settings,
-    IRunActivity activity,
+    IAgentActivity activity,
     ILogger<RunScheduler> logger)
 {
     private readonly ConcurrentDictionary<Guid, ActiveRun> _active = new();

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\GMForce.AI.Harness.Agents\GMForce.AI.Harness.Agents.csproj" />
+		<ProjectReference Include="..\GMForce.AI.Harness.Infrastructure\GMForce.AI.Harness.Infrastructure.csproj" />
+	</ItemGroup>
+</Project>
