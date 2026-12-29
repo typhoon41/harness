@@ -1,1 +1,1 @@
-The ticket is implemented and waits for review: {{url}}
+The ticket is implemented and reviewed, and waits for you to merge it: {{url}}

@@ -6,9 +6,17 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 - **Only the flag starts work.** The query filters on the tag and every fetched ticket is checked again, because board
   queries can lag. An empty flag setting stops the start, so it can never mean "take everything".
+- **Tickets are taken one by one.** The next one is compared with what the last one will touch, and only the estimate knows that.
+  Taking several at once would save minutes and cost conflicts.
+- **The limit for tickets that wait for a person closes above the number and opens below it.** With one number for both, every
+  answer would bring a new ticket and perhaps the next question. After a restart the limit counts as reached, because nobody
+  knows how it was before.
+- **An agent that fails to compare tickets has chosen none.** The harness asks again when something changes, instead of taking a
+  ticket that nobody compared. It also asks again after a restart, because somebody may have removed the cause. An answer that
+  names no ticket is stored and survives a restart, so it is paid for only once.
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
-- **An edited ticket is checked again,** so Claude implements only text that was checked.
+- **An edited ticket is estimated again,** so an agent implements only text that was checked.
 - **One tracker at a time, chosen by a setting.** Azure Boards and Jira Cloud are implemented; `ITicketSource` is the seam
   for others. Both share one token setting, so switching never leaves an unused secret behind.
 - **A run belongs to the tracker its ticket came from.** After a switch it waits instead of failing, because Jira also
@@ -16,7 +24,38 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **Jira's token is confirmed before every search.** Jira answers a refused token with an empty search and `404`, which would
   look like "no tickets" and "ticket deleted".
 - **Settings that moved stop the start.** Ignoring an old flag setting would silently pick up nothing.
-- **The harness opens normal pull requests and never merges.** Model reviews are planned, not missing.
+- **The harness opens normal pull requests and never merges.** Only a person does that.
+- **Its own comments and the answers to them are no part of the ticket,** so an answer does not make the run start over. Any
+  other new comment does, because it changes the ticket.
+
+## Agents
+
+- **The estimate chooses the agents, in the call that checks the ticket.** A separate router would pay for a second call that
+  reads the same ticket and code.
+- **A choice counts only when the settings allow that agent in that stage.** Otherwise the stage's first agent works, and the
+  decision log says so. A ticket can therefore never talk its way to a model that nobody configured.
+- **The skills and the plugins' files are allowed in every stage,** whatever `Tools` says. An agent without them would work
+  against rules the others follow.
+- **A decision is one line in a log of its own.** An agent's reasoning stays in its session log.
+
+## Review and people
+
+- **Agents settle findings without comments.** Each comment sends mails, and nobody has to act on these. The exchange is in the
+  pull request's description, whose changes send none, and in the review log. The description therefore belongs to the harness.
+- **One agent that wants a person is enough,** however many reviewers accept the change. So are agents that do not agree within
+  the allowed rounds, because they would spend the allowance without an end.
+- **An answer needs a prefix.** The harness writes with its owner's account, and GitHub refuses a review of one's own pull
+  request. A prefix also keeps a remark such as "looks good, but" from starting work.
+- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. A
+  person can quote a whole comment and is still heard, because the mark never counts below an answer. The mark of a question
+  is special: what looks like an answer before the first question on a ticket is part of the ticket.
+- **Names of people in an agent's text are broken up** with a character nobody sees. Otherwise an agent could mail strangers in
+  the owner's name.
+- **Published commits are never rewritten,** neither by an agent nor by a push with force. A person may have reviewed them.
+- **An edited ticket keeps published work.** Starting over would throw away the branch of an open pull request, so the coding
+  agent compares the branch with the new text instead.
+- **Reviewers start a new session in every round** and get the open findings and the new commits. Reading a long session again
+  would cost more than that.
 
 ## Claude Code
 
@@ -41,7 +80,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Operations
 
-- **The database is SQLite, not a server.** One process writes two small tables. A database server would add a container, a
+- **The database is SQLite, not a server.** One process writes a few small tables. A database server would add a container, a
   password and backups without a gain. Change this when several harnesses have to share their runs.
 - **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
   volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.

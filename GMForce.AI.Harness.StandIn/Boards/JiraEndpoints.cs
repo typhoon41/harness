@@ -21,11 +21,12 @@ internal static class JiraEndpoints
         _ = issues.MapGet("/myself", (HttpRequest request) =>
             request.Headers.Authorization == expected ? Results.Ok(new { emailAddress = Email }) : Results.Unauthorized());
         _ = issues.MapGet("/search/jql", (HttpRequest request, Board board, string? nextPageToken) =>
-            Search(request.Headers.Authorization == expected ? [.. board.Tagged(Rehearsal.Flag)] : [], nextPageToken));
+            Search(request.Headers.Authorization == expected ? [.. board.Tagged(Rehearsal.Flag).OrderBy(item => item.Priority)] : [], nextPageToken));
         var known = issues.MapGroup("").AddEndpointFilter(async (context, next) =>
             context.HttpContext.Request.Headers.Authorization == expected ? await next(context) : Results.NotFound());
         _ = known.MapGet(Issue, (int id, Board board) => board.Find(id) is { } item ? Results.Ok(item.ToIssue()) : Results.NotFound());
-        _ = known.MapGet($"{Issue}/comment", (int id, Board board) => board.Find(id) is { } item ? Results.Ok(item.CommentsToIssue()) : Results.NotFound());
+        _ = known.MapGet($"{Issue}/comment", (int id, Board board, TimeProvider clock) =>
+            board.Find(id) is { } item ? Results.Ok(item.CommentsToIssue(clock.GetUtcNow())) : Results.NotFound());
         _ = known.MapPost($"{Issue}/comment", Comment);
         _ = known.MapPut(Issue, Unlabel);
     }

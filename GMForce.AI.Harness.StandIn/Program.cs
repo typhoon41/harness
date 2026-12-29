@@ -9,6 +9,7 @@ builder.Services.AddSingleton<Board>();
 builder.Services.AddSingleton<PullRequests>();
 builder.Services.AddSingleton<Conversations>();
 builder.Services.AddSingleton<RemoteRepository>();
+builder.Services.AddSingleton<PublicationVerdict>();
 builder.Services.AddSingleton<Verdict>();
 
 var application = builder.Build();

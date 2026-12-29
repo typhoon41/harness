@@ -64,6 +64,9 @@ back. The harness never sends anything about an old ticket to the new tracker.
 | `IgnoredStates` | Tickets in these states are left alone. Use the names your workflow shows |
 | `TextFields` | Fields Claude gets as the ticket's text, besides title and comments |
 
+The most urgent ticket comes first, by the priority field that both trackers have: 1 before 4 in Azure Boards, the order your
+administrator gave the priorities in Jira. Between equal ones, the older ticket comes first.
+
 In Jira, acceptance criteria are often in a custom field. Add its id, such as `customfield_10035`. An administrator finds it
 in the field's settings; it is also in `<Jira:Url>/rest/api/3/field`, opened in a browser where you are signed in.
 
@@ -93,6 +96,14 @@ Such a token works only at another address. Set `Jira:ApiUrl` to `https://api.at
 
 A personal access token with *Work Items: read and write*.
 
+## People who answer questions
+
+Before there is a pull request, the harness asks its questions on the ticket. It recognises the people in `Humans` of
+`agents.json` by the account in `Tracker`:
+
+- **Azure Boards:** the address they sign in with, such as `you@company.com`.
+- **Jira:** their account id. Open the person's profile in Jira; the id is the last part of the address, after `/people/`.
+
 ## Upgrade from a version without Jira
 
 The start stops and names the new setting while an old one is still there.
@@ -114,7 +125,7 @@ The start stops and names the new setting while an old one is still there.
 
 | Look at | Because |
 |---|---|
-| The log | A refused token or a wrong project is named there |
+| The log | A refused token or a wrong project is named there, and so is [every reason to take no other ticket for now](../README.md#which-ticket-is-next) |
 | The label | It must be the whole label. `Agent-Ready-Later` does not count |
 | The ticket's state | It may be in `IgnoredStates` |
 | `Jira:Project` | It is the key, not the name |

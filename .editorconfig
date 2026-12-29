@@ -719,5 +719,5 @@ resharper_access_to_disposed_closure_highlighting = none
 resharper_not_accessed_positional_property_global_highlighting = none
 
 # Configuration binding sets these properties, which InspectCode cannot see.
-[{GMForce.AI.Harness.Infrastructure/GitHub/GitHubSettings,GMForce.AI.Harness.Services/Settings/*}.cs]
+[{GMForce.AI.Harness.GitHub/GitHubSettings,GMForce.AI.Harness.Services/Settings/*}.cs]
 resharper_unused_auto_property_accessor_global_highlighting = none

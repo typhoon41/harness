@@ -1,4 +1,4 @@
-using GMForce.AI.Harness.Infrastructure.Claude;
+using GMForce.AI.Harness.Claude;
 using GMForce.AI.Harness.Infrastructure.Logging;
 using GMForce.AI.Harness.Tests.Claude.Sources;
 using GMForce.AI.Harness.Tests.Host;
