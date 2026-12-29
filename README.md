@@ -176,8 +176,8 @@ The findings are on GitHub under Security, in SonarQube Cloud, and in the summar
 ## Other ticket systems and repositories
 
 Azure Boards and Jira Cloud are [a setting](docs/ticket-sources.md). For another ticket system, implement `ITicketSource`
-in an Autofac module of its own, add the system to `Tracker`, and select the module in `TicketsModule`. For another code
-host, implement `IPullRequestPublisher` and use its module in `HarnessHost` instead of `GitHubModule`.
+in an Autofac module of its own, name the system in an `ITrackerConnection`, and hand that to `TicketsModule` in
+`HarnessHost`. For another code host, implement `IPullRequestPublisher` and use its module there instead of `GitHubModule`.
 
 Projects with other build tools need them in the image: start your own Dockerfile with `FROM` this image.
 

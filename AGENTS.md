@@ -32,8 +32,11 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 | Project | Holds |
 |---|---|
 | `GMForce.AI.Harness.Domain` | Models with the rules (`TicketRun`, `ChangeSet`, `UsagePause`) and the contracts |
-| `GMForce.AI.Harness.Services` | Polling, the run's steps, guardrails, the usage pause |
-| `GMForce.AI.Harness.Infrastructure` | Claude Code, git, GitHub, Azure Boards, Jira, SQLite, settings; one Autofac module each |
+| `GMForce.AI.Harness.Agents` | What every agent has in common: requests, answers, sessions; knows no provider and no other project |
+| `GMForce.AI.Harness.Services` | Polling, the run's stages (`Runs/Stages`), their outcomes, guardrails, the usage pause |
+| `GMForce.AI.Harness.Claude` | Claude Code as an agent |
+| `GMForce.AI.Harness.GitHub` | Pull requests on GitHub |
+| `GMForce.AI.Harness.Infrastructure` | git, Azure Boards, Jira, SQLite, settings; one Autofac module each |
 | `GMForce.AI.Harness.Api` | Host, controller, prompts and comment texts (`Prompts/`) |
 | `GMForce.AI.Harness.App` | Status page in TypeScript and SCSS; only the image contains its build |
 | `GMForce.AI.Harness.Host` | Aspire host, the single definition of the harness's container and its log store |
@@ -48,5 +51,7 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
   other way gives every agent process the harness's tokens.
 - Whatever the agent printed goes to the log through `LogContent`, which hides the Claude token and splits long content.
 - The harness runs git only through `MirrorGit`, never in a folder the agent can write to.
+- No enumerations, neither `enum` nor `Enumeration<T>`: a kind that behaves differently is a class of its own, found by its
+  name. A stage, an outcome, a run condition and a ticket tracker are each added as a new class.
 - A guardrail comes with a test that fails without it.
 - Settings lists have no defaults in `appsettings.json`: .NET merges lists entry by entry.

@@ -1,4 +1,4 @@
-﻿using GMForce.AI.Harness.Domain.Claude;
+﻿using GMForce.AI.Harness.Agents;
 
 namespace GMForce.AI.Harness.Services.Settings;
 
@@ -15,9 +15,9 @@ public class ClaudeSettings
     public IReadOnlyList<string> ReadinessTools { get; init; } = [];
     public IReadOnlyList<string> ImplementationTools { get; init; } = [];
 
-    public ClaudeProfile Readiness(ModelsSettings models) =>
+    public AgentProfile Readiness(ModelsSettings models) =>
         new(models.Readiness.Model, models.Readiness.Effort, ReadinessTools);
 
-    public ClaudeProfile Implementation(ModelsSettings models) =>
+    public AgentProfile Implementation(ModelsSettings models) =>
         new(models.Implementation.Model, models.Implementation.Effort, ImplementationTools);
 }
