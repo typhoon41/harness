@@ -23,5 +23,5 @@ internal static class RunLabels
         TicketScope(logger, log, ticket.Reference, stage);
 
     /// <summary>For work that belongs to no single ticket.</summary>
-    public static IDisposable? Begin(ILogger logger, string stage) => StageScope(logger, stage, stage);
+    public static IDisposable? Begin(ILogger logger, string stage, string log) => StageScope(logger, log, stage);
 }

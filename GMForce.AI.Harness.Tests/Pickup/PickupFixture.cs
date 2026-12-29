@@ -93,7 +93,7 @@ internal sealed class PickupFixture
         await harness.TakeFlagged();
 
         Assert.That(await harness.LogLines("decisions"),
-            Has.One.EndsWith("haiku: take no ticket now | instead of: none | because: It did not answer within 00:05:00."));
+            Has.One.EndsWith("stage=Pickup round= agent= | haiku: take no ticket now | instead of: none | because: It did not answer within 00:05:00."));
     }
 
     [Test]

@@ -40,7 +40,7 @@ public class ConflictCheck(ConflictPrompt prompt, PickupAgent agent, PickupMemor
             return PickedTicket.Of(candidates, picked, answer.Agent, answer.Report.Reason, answer.Cost);
         }
 
-        decisions.Add(new Decision(answer.Agent, "take no ticket now", answer.Report.Ticket.Length > 0
+        decisions.Add(TicketChooser.StageName, new Decision(answer.Agent, "take no ticket now", answer.Report.Ticket.Length > 0
             ? $"It named '{answer.Report.Ticket}', which is none of the tickets it could choose from."
             : answer.Report.Reason));
         return null;

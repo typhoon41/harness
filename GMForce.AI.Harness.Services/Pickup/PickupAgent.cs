@@ -27,7 +27,7 @@ public partial class PickupAgent(
     /// <summary>Returns null when the usage allowance is spent. An agent that fails has chosen nothing.</summary>
     public async Task<PickupAnswer?> Ask(string question, CancellationToken cancellationToken)
     {
-        using var labels = RunLabels.Begin(logger, TicketChooser.StageName);
+        using var labels = RunLabels.Begin(logger, TicketChooser.StageName, TicketChooser.StageName);
         var profile = catalogue.ProfileFor(TicketChooser.StageName, catalogue.DefaultFor(TicketChooser.StageName));
         LogComparison(profile.Name);
         await workspace.Remove(WorktreeId, Branch, cancellationToken);
