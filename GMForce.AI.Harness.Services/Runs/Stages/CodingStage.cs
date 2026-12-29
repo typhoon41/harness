@@ -1,19 +1,24 @@
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Runs.Outcomes;
 using GMForce.AI.Harness.Services.Settings;
+using Microsoft.Extensions.Logging;
 
 namespace GMForce.AI.Harness.Services.Runs.Stages;
 
 /// <summary>One round of work. A round that leaves problems is repeated, so the next one checks the flag and the text again.</summary>
-public class CodingStage(
+public partial class CodingStage(
     ITicketSource tickets,
     IWorkspace workspace,
     CodingSession session,
+    AgentSelection selection,
     ChangeInspection inspection,
     RunNotices notices,
-    HarnessSettings settings) : FlaggedStage(tickets)
+    DecisionLog decisions,
+    HarnessSettings settings,
+    ILogger<CodingStage> logger) : FlaggedStage(tickets)
 {
     public const string StageName = "Coding";
 
@@ -27,10 +32,11 @@ public class CodingStage(
         }
 
         var worktree = await workspace.Prepare(run.Id, run.State.Branch, cancellationToken);
-        var report = await session.Advance(run, ticket, worktree, cancellationToken);
+        var coder = selection.For(run);
+        var report = await session.Advance(run, ticket, worktree, coder, cancellationToken);
         if (report.IsBlocked())
         {
-            return new SendBack(report.Summary, report.Missing, notices.SentBack(run, report.Summary, report.Missing));
+            return new SendBack(coder.Name, report.Summary, report.Missing, notices.SentBack(run, report.Summary, report.Missing));
         }
 
         if (!report.Completed)
@@ -38,6 +44,7 @@ public class CodingStage(
             throw new RunFailedException($"The agent could not finish the ticket: {report.Summary}");
         }
 
+        decisions.Add(run, new Decision(coder.Name, "the change is finished", report.Summary));
         return await Inspect(run, new PullRequestDraft(report.PullRequestTitle, report.PullRequestDescription), worktree, cancellationToken);
     }
 
@@ -48,11 +55,15 @@ public class CodingStage(
         if (problems is null)
         {
             run.Propose(pullRequest, changes.Head);
-            return new Advance();
+            return new Advance(new Decision(Decision.Harness, "the change may be published", $"Every check passed for commit {changes.Head}."));
         }
 
-        return run.TryRepair(problems, settings.Claude.MaximumRepairRounds)
-            ? new Repeat()
+        LogProblems(problems);
+        return run.CanRepair(settings.Claude.MaximumRepairRounds)
+            ? new Repair(problems)
             : throw new RunFailedException($"The change still has problems after {run.State.RepairRounds} repair rounds.\n\n{problems}");
     }
+
+    [LoggerMessage(LogLevel.Information, "The change has problems:\n{Problems}")]
+    private partial void LogProblems(string problems);
 }

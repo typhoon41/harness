@@ -1,6 +1,7 @@
 using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Settings;
 using GMForce.NDDD.Contracts;
 
@@ -12,6 +13,7 @@ public class UsageGate(
     IUsagePauseModificationRepository changes,
     IUnitOfWork unitOfWork,
     HarnessSettings settings,
+    DecisionLog decisions,
     TimeProvider clock) : IAllowance
 {
     private static readonly TimeSpan LongestWait = TimeSpan.FromMinutes(1);
@@ -29,7 +31,15 @@ public class UsageGate(
     public async Task Close(DateTimeOffset? resetsAt, CancellationToken cancellationToken)
     {
         var current = await pauses.Current(cancellationToken);
-        await Replace(current.Begin(resetsAt, clock.GetUtcNow(), settings.UsagePause.Interval()), cancellationToken);
+        var pause = current.Begin(resetsAt, clock.GetUtcNow(), settings.UsagePause.Interval());
+        if (pause != current)
+        {
+            decisions.Add(new Decision(Decision.Harness, $"every agent waits until {pause.ResumesAt:u}", resetsAt is null
+                ? "The usage allowance is spent, and nobody said until when."
+                : "The usage allowance is spent until its reset."));
+        }
+
+        await Replace(pause, cancellationToken);
     }
 
     public async Task Reopen(CancellationToken cancellationToken)
@@ -37,6 +47,7 @@ public class UsageGate(
         var current = await pauses.Current(cancellationToken);
         if (current.ResumesAt is not null && !current.IsActive(clock.GetUtcNow()))
         {
+            decisions.Add(new Decision(Decision.Harness, "every agent continues", "The usage allowance is open again."));
             await Replace(UsagePause.None, cancellationToken);
         }
     }

@@ -38,12 +38,12 @@ internal sealed class GuardrailFixture
     public async Task CheckEditedTicketAgain()
     {
         await using var harness = new RehearsedHarness(Settings);
-        _ = harness.Agent.Asked<ReadinessVerdict>().Invokes(() => harness.Put(Tickets.Edited)).Returns(AgentOutcomes.Ready);
+        _ = harness.Agent.Asked<Estimate>().Invokes(() => harness.Put(Tickets.Edited)).Returns(AgentOutcomes.Ready);
 
         await harness.Handle(Tickets.Flagged);
 
         harness.Agent.Requests().Select(request => request.Answer.Name).ToArray()
-            .ShouldEqual([nameof(ReadinessVerdict), nameof(ReadinessVerdict), nameof(ImplementationReport)]);
+            .ShouldEqual([nameof(Estimate), nameof(Estimate), nameof(ImplementationReport)]);
     }
 
     [Test]
@@ -61,7 +61,7 @@ internal sealed class GuardrailFixture
     public async Task NameEveryGapInTheComment()
     {
         await using var harness = new RehearsedHarness(Settings);
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.NotReady);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
 
         await harness.Handle(Tickets.Flagged);
 

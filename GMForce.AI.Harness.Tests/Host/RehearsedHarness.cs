@@ -1,10 +1,8 @@
 ﻿using System.Collections.Concurrent;
-using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
-using GMForce.AI.Harness.Infrastructure.Configuration;
 using GMForce.AI.Harness.Infrastructure.Persistence;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Scheduling;
@@ -32,13 +30,7 @@ internal sealed class RehearsedHarness : IAsyncDisposable
         _ownsFolder = ownsFolder;
         Tracker = tracker;
         Tickets = FakedTickets.On(Board);
-        var builder = new ContainerBuilder();
-        builder.Populate(new ServiceCollection().AddLogging()
-            .AddDbContext<HarnessContext>(options => options.UseSqlite($"Data Source={Path.Combine(folder.FullName, "harness.db")};Pooling=False")));
-        _ = builder.RegisterModule(new ServicesModule(new SettingsReader(SettingsValues.Example(settings))));
-        _ = builder.RegisterModule<PersistenceModule>();
-        _ = builder.RegisterModule(new FakedOutsideModule(this));
-        _services = new AutofacServiceProvider(builder.Build());
+        _services = RehearsedServices.For(this, Path.Combine(folder.FullName, "harness.db"), settings);
         using var scope = _services.CreateScope();
         scope.ServiceProvider.GetRequiredService<HarnessContext>().Database.Migrate();
     }
@@ -58,17 +50,20 @@ internal sealed class RehearsedHarness : IAsyncDisposable
 
     public IPullRequestPublisher PullRequests { get; } = FakedPullRequests.Accepting();
 
+    /// <summary>Has one file per stage and one with the decisions, written by the shipped logging settings.</summary>
+    public string LogFolder => Path.Combine(_folder.FullName, "logs");
+
     public RunScheduler Scheduler => _services.GetRequiredService<RunScheduler>();
 
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
     /// <summary>A second harness on the same database and clock, as after a restart of the container.</summary>
-    public RehearsedHarness Restarted() => RestartedOn(Tracker);
+    public RehearsedHarness Restarted(params IEnumerable<KeyValuePair<string, string?>> settings) => RestartedOn(Tracker, settings);
 
     /// <summary>Like <see cref="Restarted"/>, after somebody changed the ticket source in the settings.</summary>
-    public RehearsedHarness RestartedOn(ActiveTracker tracker)
+    public RehearsedHarness RestartedOn(ActiveTracker tracker, params IEnumerable<KeyValuePair<string, string?>> settings)
     {
-        var result = new RehearsedHarness(_folder, false, tracker, []);
+        var result = new RehearsedHarness(_folder, false, tracker, settings);
         result.Clock.SetUtcNow(Clock.GetUtcNow());
         return result;
     }

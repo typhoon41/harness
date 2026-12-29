@@ -5,6 +5,5 @@ public class StageChain(IReadOnlyList<string> names)
 {
     public string First => names[0];
 
-    /// <summary>Returns null after the last stage.</summary>
-    public string? After(string stage) => names.SkipWhile(name => name != stage).Skip(1).FirstOrDefault();
+    public IReadOnlyList<string> After(string stage) => [.. names.SkipWhile(name => name != stage).Skip(1)];
 }

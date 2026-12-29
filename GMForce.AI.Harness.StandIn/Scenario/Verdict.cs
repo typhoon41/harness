@@ -85,5 +85,9 @@ internal sealed class Verdict(Board board, PullRequests pullRequests, Conversati
         {
             yield return "The toolkit's skill gate must refuse an edit without skills.";
         }
+        if (!conversations.FollowedChoice)
+        {
+            yield return "Every ticket must be implemented by the agent its estimate chose.";
+        }
     }
 }

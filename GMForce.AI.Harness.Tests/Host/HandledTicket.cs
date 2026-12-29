@@ -8,7 +8,7 @@ internal sealed record HandledTicket(string Status, bool IsFlagged, int Comments
 {
     public static HandledTicket Published => new("Completed", true, 1, 1, 1, 1);
 
-    /// <summary>Sent back by the readiness check, before any work.</summary>
+    /// <summary>Sent back by the estimation, before any work.</summary>
     public static HandledTicket SentBack => new("Sent back", false, 1, 0, 0, 0);
 
     public static HandledTicket Failed => new("Failed", true, 1, 0, 0, 0);

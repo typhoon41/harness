@@ -8,19 +8,17 @@ public class SettingsReader(IConfiguration configuration)
 {
     private readonly List<string> _problems = [];
 
-    public TSettings Read<TSettings>(string section, IValidator<TSettings> validator) where TSettings : class, new()
-    {
-        var result = configuration.GetSection(section).Get<TSettings>() ?? new TSettings();
-        // Only names and reasons: a value could be a secret.
-        _problems.AddRange(validator.Validate(result).Errors
-            .Select(error => $"{section}:{error.PropertyName.Replace('.', ':')} {error.ErrorMessage}"));
-        return result;
-    }
+    public TSettings Read<TSettings>(string section, IValidator<TSettings> validator) where TSettings : class, new() =>
+        Bind(configuration.GetSection(section), $"{section}:", validator);
+
+    /// <summary>Reads settings that are in no section, as in <c>agents.json</c>.</summary>
+    public TSettings Read<TSettings>(IValidator<TSettings> validator) where TSettings : class, new() => Bind(configuration, "", validator);
 
     /// <summary>A setting under its old name would be ignored in silence, and the harness would look for the wrong tickets.</summary>
+    /// <param name="setting">One value, or a section or list with everything in it.</param>
     public void RefuseMoved(string setting, string replacement)
     {
-        if (configuration[setting] is not null)
+        if (configuration.GetSection(setting).Exists())
         {
             _problems.Add($"{setting} is now {replacement}. Move the value there and remove the old setting.");
         }
@@ -32,5 +30,14 @@ public class SettingsReader(IConfiguration configuration)
         {
             throw new InvalidSettingsException(_problems);
         }
+    }
+
+    private TSettings Bind<TSettings>(IConfiguration source, string prefix, IValidator<TSettings> validator) where TSettings : class, new()
+    {
+        var result = source.Get<TSettings>() ?? new TSettings();
+        // Only names and reasons: a value could be a secret.
+        _problems.AddRange(validator.Validate(result).Errors
+            .Select(error => $"{prefix}{error.PropertyName.Replace('.', ':')} {error.ErrorMessage}"));
+        return result;
     }
 }

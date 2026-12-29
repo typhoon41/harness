@@ -6,11 +6,15 @@ namespace GMForce.AI.Harness.Tests.Host;
 
 internal static class FakedAgent
 {
+    /// <summary>The provider of every agent in the example file.</summary>
+    public const string Provider = "Claude";
+
     /// <summary>Finds every ticket ready and finishes every work, until a test tells it otherwise.</summary>
     public static IAgentClient Willing()
     {
         var result = A.Fake<IAgentClient>();
-        _ = result.Asked<ReadinessVerdict>().Returns(AgentOutcomes.Ready);
+        _ = A.CallTo(() => result.Provider).Returns(Provider);
+        _ = result.Asked<Estimate>().Returns(AgentOutcomes.Ready);
         _ = result.Asked<ImplementationReport>().Returns(AgentOutcomes.Finished);
         return result;
     }

@@ -61,11 +61,11 @@ internal sealed class UsagePauseFixture
         (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 2));
     }
 
-    /// <summary>The allowance runs out during the readiness check and the harness is shut down before the reset.</summary>
+    /// <summary>The allowance runs out during the estimation and the harness is shut down before the reset.</summary>
     private static async Task StopDuringPause(RehearsedHarness harness, TimeSpan pause)
     {
         using var shutdown = new CancellationTokenSource();
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
         harness.Put(Tickets.Flagged);
         await harness.TakeFlagged();
         var work = harness.WorkAll(shutdown.Token);

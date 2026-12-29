@@ -15,13 +15,13 @@ internal static class GuardrailSource
         {
             yield return Row("a clear ticket is published", new GuardrailData(_ => { }, HandledTicket.Published));
             yield return Row("a vague ticket is sent back",
-                new GuardrailData(harness => harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.NotReady), HandledTicket.SentBack));
+                new GuardrailData(harness => harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady), HandledTicket.SentBack));
             yield return Row("ready with gaps is not ready",
-                new GuardrailData(harness => harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.ReadyWithGaps), HandledTicket.SentBack));
+                new GuardrailData(harness => harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.ReadyWithGaps), HandledTicket.SentBack));
             yield return Row("a refusal without a reason never starts work",
-                new GuardrailData(harness => harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.RefusedWithoutReason), HandledTicket.Failed));
+                new GuardrailData(harness => harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.RefusedWithoutReason), HandledTicket.Failed));
             yield return Row("a missing verdict never starts work",
-                new GuardrailData(harness => harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.Broken), HandledTicket.Failed));
+                new GuardrailData(harness => harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Broken), HandledTicket.Failed));
             yield return Row("a gap found during the work sends it back",
                 new GuardrailData(harness => harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.Blocked), HandledTicket.SentBack with { Implementations = 1 }));
             yield return Row("work that is given up is not published",
@@ -30,7 +30,7 @@ internal static class GuardrailSource
                 new GuardrailData(harness => A.CallTo(() => harness.Workspace.IsPublished("agent/7-add-a-button", A<CancellationToken>._)).Returns(true),
                     HandledTicket.Failed));
             yield return Row("a ticket unflagged during the check is dropped",
-                new GuardrailData(harness => UnflagDuring<ReadinessVerdict>(harness, AgentOutcomes.Ready), HandledTicket.Cancelled));
+                new GuardrailData(harness => UnflagDuring<Estimate>(harness, AgentOutcomes.Ready), HandledTicket.Cancelled));
             yield return Row("a ticket unflagged during the work is not pushed",
                 new GuardrailData(harness => UnflagDuring<ImplementationReport>(harness, AgentOutcomes.Finished),
                     HandledTicket.Cancelled with { Implementations = 1 }));

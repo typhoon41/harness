@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
+using GMForce.AI.Harness.Agents.Settings;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Infrastructure.Processes;
-using GMForce.AI.Harness.Services.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace GMForce.AI.Harness.Claude;
@@ -10,23 +10,23 @@ namespace GMForce.AI.Harness.Claude;
 public partial class ClaudePluginCheck(
     AgentProcesses processes,
     ClaudeCommandLine commandLine,
-    HarnessSettings settings,
+    ProcessSettings settings,
     WorkplaceSettings workplace,
     ILogger<ClaudePluginCheck> logger) : IStartupCheck
 {
     public async Task Verify(CancellationToken cancellationToken)
     {
-        foreach (var marketplace in settings.Claude.Marketplaces)
+        foreach (var marketplace in settings.Marketplaces)
         {
             await Attempt(["plugin", "marketplace", "add", marketplace], cancellationToken);
         }
-        foreach (var plugin in settings.Claude.RequiredPlugins)
+        foreach (var plugin in settings.Plugins)
         {
             await Attempt(["plugin", "install", plugin, "--scope", "user"], cancellationToken);
             await Attempt(["plugin", "update", plugin, "--scope", "user"], cancellationToken);
         }
         var enabled = await Enabled(cancellationToken);
-        if (settings.Claude.RequiredPlugins.Where(plugin => !enabled.Contains(plugin)).ToArray() is { Length: > 0 } missing)
+        if (settings.Plugins.Where(plugin => !enabled.Contains(plugin)).ToArray() is { Length: > 0 } missing)
         {
             throw new InvalidOperationException($"These Claude plugins are required but not available: {string.Join(", ", missing)}.");
         }

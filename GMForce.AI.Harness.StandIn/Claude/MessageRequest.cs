@@ -9,7 +9,7 @@ internal sealed partial class MessageRequest
 {
     private const string TicketMarker = "<ticket>";
     private const string RepairMarker = "cannot be published yet";
-    private const string ReadinessMarker = "You decide whether a ticket";
+    private const string EstimationMarker ="You decide whether a ticket";
     private readonly JsonObject[] _messages;
     private readonly int _assignment;
 
@@ -20,7 +20,7 @@ internal sealed partial class MessageRequest
         _assignment = Array.FindLastIndex(_messages, message => IsFrom(message, "user") && TextOf(message).Contains(TicketMarker, StringComparison.Ordinal));
         var text = _assignment < 0 ? "" : TextOf(_messages[_assignment]);
         Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => text.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
-        IsReadiness = text.Contains(ReadinessMarker, StringComparison.Ordinal);
+        IsEstimation = text.Contains(EstimationMarker, StringComparison.Ordinal);
         IsRepair = text.Contains(RepairMarker, StringComparison.Ordinal);
         Reference = RequestedReference.Match(text).Groups[1].Value;
     }
@@ -32,7 +32,7 @@ internal sealed partial class MessageRequest
 
     public Rehearsal? Rehearsal { get; }
 
-    public bool IsReadiness { get; }
+    public bool IsEstimation { get; }
 
     public bool IsRepair { get; }
 

@@ -1,11 +1,11 @@
 # Harness
 
-Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready,
-implements them in parallel with Claude Code, and opens pull requests. It runs in one Linux container, with a second one for
-its logs, in Docker Desktop and on a server alike.
+Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready
+and choose the cheapest agent that suits, implements them in parallel, and opens pull requests. It runs in one Linux
+container, with a second one for its logs, in Docker Desktop and on a server alike.
 
 ```
-flagged ticket -> readiness check -> own worktree and branch -> Claude implements and commits
+flagged ticket -> estimation: ready? how complex? which agent? -> the chosen agent implements and commits
                -> checks and your verification commands -> push -> pull request -> comment on the ticket
 ```
 
@@ -16,8 +16,8 @@ answered.
 
 - It never touches a ticket without the flag. The flag is checked again before each step, so removing it stops the work.
 - It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
-  uncommitted files, or one of your verification commands. Claude gets a limited number of rounds to repair it.
-- It never works on text nobody checked: an edited ticket goes through the readiness check again.
+  uncommitted files, or one of your verification commands. The agent gets a limited number of rounds to repair it.
+- It never works on text nobody checked: an edited ticket is estimated again.
 - It never merges. A person reviews every pull request.
 
 When the Claude allowance is spent, all runs wait for the reset and then continue their sessions, also after a restart.
@@ -27,9 +27,10 @@ When the Claude allowance is spent, all runs wait for the reset and then continu
 You need Docker Desktop (running), the .NET 11 SDK, the [Aspire CLI](https://aspire.dev) 17, and Claude Code to create
 the token. The harness itself never uses your local Claude.
 
-1. Copy `Configuration/harness.example.json` to `Configuration/harness.json` (git ignores it). Set `Tickets:Source` to
-   `AzureBoards` or `Jira`, fill in that tracker's section and `Repository:Url`, and add the commands that prove a change in
-   your repository to `SetupCommands` and `VerificationCommands`.
+1. In `Configuration`, copy `harness.example.json` to `harness.json` and `agents.example.json` to `agents.json` (git ignores
+   both). In `harness.json`, set `Tickets:Source` to `AzureBoards` or `Jira`, fill in that tracker's section and
+   `Repository:Url`, and add the commands that prove a change in your repository to `SetupCommands` and
+   `VerificationCommands`.
 2. Create the three tokens below.
 3. Run `aspire run`. The dashboard asks for the tokens and can keep them in .NET user secrets, outside the repository.
 4. Open <http://localhost:8080> and label a ticket with `Agent-Ready`.
@@ -58,9 +59,7 @@ and is named in the log. Values are never printed.
 | Setting | Meaning |
 |---|---|
 | `MaximumParallelRuns` | Tickets worked on at the same time |
-| `Models` | Model and effort for the readiness check and for the implementation |
-| `Claude:ReadinessTools`, `Claude:ImplementationTools` | What Claude may use besides commands that only read. Anything else is refused |
-| `Claude:RequiredPlugins` | Plugins that must be installed, or the harness does not start |
+| `Claude:MaximumRepairRounds` | How often an agent may repair a change that failed a check |
 | `Tickets:Source` | `AzureBoards` or `Jira`. [How to switch](docs/ticket-sources.md) |
 | `Tickets:ReadyLabel` | The label or tag that flags a ticket |
 | `Repository:ProtectedPaths` | Files no ticket may change |
@@ -68,7 +67,34 @@ and is named in the log. Values are never printed.
 | `UsagePause` | When to try again if Claude does not say when the allowance resets |
 | `Templates:ReplacementFolder` | A folder with your own versions of the files in `GMForce.AI.Harness.Api/Prompts` |
 
-Lists are only in `harness.json`, because .NET would merge two lists entry by entry.
+Lists are only in `harness.json` and `agents.json`, because .NET would merge two lists entry by entry.
+
+## Agents
+
+`Configuration/agents.json` says which agents exist and which stage each may do. With a bigger or smaller plan, change only
+this file and `MaximumParallelRuns`, then restart. The harness itself knows no model names and no allowance sizes.
+
+| Setting | Meaning |
+|---|---|
+| `Marketplaces`, `Plugins` | The plugins every agent gets in every stage. A missing one stops the start. An agent loads their rules when it needs them |
+| `Agents:<name>` | `Provider` (`Claude`), `Model`, `Effort`, and `GoodFor`: which tickets are worth its price. An agent is chosen by this text |
+| `Stages:Estimation` | Reads the ticket, rates it from 1 to 10 and chooses an agent for each later stage |
+| `Stages:Coding` | Implements the ticket |
+| `Agents` of a stage | Who may do it. Nobody else is ever taken. The first one works when the choice is missing or invalid |
+| `Tools` of a stage | What an agent may use besides commands that only read and the plugins' rules. Anything else is refused |
+
+### Upgrade from a version without `agents.json`
+
+The start stops and names the new place while an old setting is still in `harness.json`.
+
+| Before | Now, in `agents.json` |
+|---|---|
+| `Models:Readiness`, `Models:Implementation` | An entry in `Agents`, named in `Stages:Estimation:Agents` or `Stages:Coding:Agents` |
+| `Claude:Marketplaces`, `Claude:RequiredPlugins` | `Marketplaces`, `Plugins` |
+| `Claude:ReadinessTools`, `Claude:ImplementationTools` | `Stages:Estimation:Tools`, `Stages:Coding:Tools` |
+
+Your own version of `readiness.md` in `Templates:ReplacementFolder` is now `estimation.md` and needs the placeholder
+`{{agents}}`.
 
 ## Database
 
@@ -106,6 +132,8 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
 
 | Search | Finds |
 |---|---|
+| `Log:=Decisions Reference:="AB#7"` | Why one ticket went the way it did: who decided what, instead of what, and the reason |
+| `Log:=Coding Reference:="AB#7"` | One stage of one ticket |
 | `Reference:="AB#7"` | Everything about one ticket |
 | `RunId:="<id>" Kind:*` | One run's Claude sessions |
 | `Kind:=ToolCall` | What Claude started. Others: `Prompt`, `Text`, `Thinking`, `ToolResult`, `ToolError`, `result` |
@@ -115,6 +143,9 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
   `GMForce.AI.Harness.Host/LogStore.cs`. Run `Deployment/Scripts/generate-compose.sh` after a change.
 - **If the store is down,** the work goes on. The same lines are also in daily files in `/data/harness/logs`: the
   last 31, each up to 1 GB.
+- **Short files for reading** are in the same folder: `decisions-<date>.log`, and one per stage, such as `coding-<date>.log`.
+  Each entry starts with the ticket, the run, the stage, the round and the agent. Whole sessions are only in the store and
+  in `harness-<date>.log`.
 - **Sensitive:** the logs contain your source code and the tickets' text. The Claude token is replaced by `***` in what Claude
   and its commands print, but only in its plain form.
 
@@ -151,9 +182,9 @@ tests it. Two settings in `Deployment/Variables/variables.yaml` switch on the re
 4. Environment `Production` with the server as a virtual machine resource and an approval. Environment
    `application-release` with an exclusive lock. Create both before you set `deployToProduction`, because Azure DevOps
    creates missing ones without any approval.
-5. On the server, create the deployment folder, owned by the agent's user, with your `Configuration/harness.json` in it. The
-   container reads that file as another user, so it must be readable for everybody; it contains no secrets. A private
-   image also needs `docker login` there.
+5. On the server, create the deployment folder, owned by the agent's user, with your `Configuration/harness.json` and
+   `Configuration/agents.json` in it. The container reads them as another user, so they must be readable for everybody; they
+   contain no secrets. A private image also needs `docker login` there.
 
 Do not run two harnesses on the same flag. Give your machine and the server different labels.
 

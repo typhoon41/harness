@@ -8,6 +8,9 @@ public class ClaudeCommandLine(HarnessSettings settings, ClaudeCredential creden
 {
     private const string NoAttribution = """{"attribution":{"commit":"","pr":""}}""";
 
+    // Every stage may load the plugins' rules when it needs them, so no settings can take them away.
+    private static readonly string[] RuleTools = ["Skill", "Read(~/.claude/plugins/**)"];
+
     /// <param name="resumes">False creates the session under its id, also when an earlier start never got that far.</param>
     public AgentCommand For(AgentRequest request, AnswerSchema schema, bool resumes) => new(request.RunId, request.Folder,
     [
@@ -22,7 +25,7 @@ public class ClaudeCommandLine(HarnessSettings settings, ClaudeCredential creden
         "--settings", NoAttribution,
         "--json-schema", schema.Text(),
         resumes ? "--resume" : "--session-id", request.Session.Id.ToString(),
-        "--allowedTools", string.Join(",", request.Profile.Tools)
+        "--allowedTools", string.Join(",", request.Profile.Tools.Union(RuleTools))
     ])
     {
         Input = request.Prompt,

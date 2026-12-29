@@ -8,11 +8,19 @@ public record TicketRunState(TicketIdentity Ticket, string Branch, string Stage,
     public DateTimeOffset? StartedAt { get; init; }
     public DateTimeOffset? FinishedAt { get; init; }
 
-    /// <summary>The ticket text that passed the readiness check.</summary>
+    /// <summary>The ticket text that was estimated and found ready.</summary>
     public string? Fingerprint { get; init; }
+
+    public int? Complexity { get; init; }
+    public IReadOnlyList<string> LikelyPaths { get; init; } = [];
+
+    /// <summary>Who does the later stages.</summary>
+    public IReadOnlyList<AgentChoice> Choices { get; init; } = [];
 
     public Guid? SessionId { get; init; }
     public int RepairRounds { get; init; }
+
+    public int Round => RepairRounds + 1;
 
     /// <summary>What the last round left wrong, for the agent to repair in the next one.</summary>
     public string? Problems { get; init; }
@@ -27,4 +35,6 @@ public record TicketRunState(TicketIdentity Ticket, string Branch, string Stage,
     public PullRequestDraft? PullRequest { get; init; }
     public string? CheckedCommit { get; init; }
     public Uri? PullRequestUrl { get; init; }
+
+    public string? ChosenFor(string stage) => Choices.FirstOrDefault(choice => choice.IsFor(stage))?.Agent;
 }

@@ -1,3 +1,4 @@
 namespace GMForce.AI.Harness.Agents;
 
-public record AgentProfile(string Model, string Effort, IReadOnlyList<string> Tools);
+/// <summary>An agent of the settings, ready for one stage.</summary>
+public record AgentProfile(string Name, string Provider, string Model, string Effort, IReadOnlyList<string> Tools);

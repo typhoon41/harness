@@ -26,6 +26,9 @@ public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
     public void StartOver() => Change(State with
     {
         Fingerprint = null,
+        Complexity = null,
+        LikelyPaths = [],
+        Choices = [],
         SessionId = null,
         RepairRounds = 0,
         Problems = null,
@@ -33,22 +36,24 @@ public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
         SessionCost = 0
     });
 
-    public void Accept(string fingerprint) => Change(State with { Fingerprint = fingerprint, EarlierCost = Cost, SessionCost = 0 });
+    /// <param name="choices">Who really does the later stages, which can differ from what the estimate proposed.</param>
+    public void Accept(string fingerprint, Estimate estimate, IReadOnlyList<AgentChoice> choices) => Change(State with
+    {
+        Fingerprint = fingerprint,
+        Complexity = estimate.Complexity,
+        LikelyPaths = estimate.LikelyPaths,
+        Choices = choices,
+        EarlierCost = Cost,
+        SessionCost = 0
+    });
 
     public void Work(Guid sessionId) => Change(State with { SessionId = sessionId });
 
     public void Spend(decimal sessionCost) => Change(State with { SessionCost = sessionCost });
 
-    public bool TryRepair(string problems, int maximumRounds)
-    {
-        if (State.RepairRounds >= maximumRounds)
-        {
-            return false;
-        }
+    public bool CanRepair(int maximumRounds) => State.RepairRounds < maximumRounds;
 
-        Change(State with { RepairRounds = State.RepairRounds + 1, Problems = problems });
-        return true;
-    }
+    public void Repair(string problems) => Change(State with { RepairRounds = State.RepairRounds + 1, Problems = problems });
 
     public void Propose(PullRequestDraft pullRequest, string checkedCommit) =>
         Change(State with { PullRequest = pullRequest, CheckedCommit = checkedCommit });

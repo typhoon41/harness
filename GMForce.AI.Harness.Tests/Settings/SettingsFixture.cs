@@ -33,11 +33,19 @@ internal sealed class SettingsFixture
     [TestCaseSource(typeof(RefusedSettingSource), nameof(RefusedSettingSource.Cases))]
     public void RefuseSetting(RefusedSettingData data)
     {
-        var changes = new Dictionary<string, string?>([Setting("Tickets:Source", data.Source)]) { [$"Harness:{data.Name}"] = data.Value };
+        var changes = new Dictionary<string, string?>([Setting("Tickets:Source", data.Source)]) { [data.Name] = data.Value };
 
         var problems = Problems(SettingsValues.Example(changes));
 
-        NamesIn(problems).ShouldEqual([$"Harness:{data.Name}"]);
+        NamesIn(problems).ShouldEqual([data.Refused]);
+    }
+
+    [Test]
+    public void NameEveryStageWithoutAgents()
+    {
+        var problems = Problems(SettingsValues.WithoutAgents());
+
+        NamesIn(problems).ShouldEqual(["Stages:Coding:Agents", "Stages:Coding:Tools", "Stages:Estimation:Agents", "Stages:Estimation:Tools"]);
     }
 
     [Test]

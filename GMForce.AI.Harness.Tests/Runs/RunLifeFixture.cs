@@ -25,7 +25,7 @@ internal sealed class RunLifeFixture
     public async Task TakeReflaggedTicketAgain()
     {
         await using var harness = new RehearsedHarness();
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.NotReady);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
         await harness.Handle(Tickets.Flagged);
         harness.Clock.Advance(TimeSpan.FromMinutes(1));
 
@@ -60,7 +60,7 @@ internal sealed class RunLifeFixture
     public async Task RetryFailedRun()
     {
         await using var harness = new RehearsedHarness();
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.Broken);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Broken);
         await harness.Handle(Tickets.Flagged);
         var failed = (await harness.Runs()).Single();
         await harness.Control(control => control.Retry(failed.Id, Cancellation));
@@ -90,7 +90,7 @@ internal sealed class RunLifeFixture
     public async Task ForgetOwedNoticeOnRetry()
     {
         await using var harness = new RehearsedHarness();
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.Broken);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Broken);
         harness.Put(Tickets.Flagged);
         await harness.TakeFlagged();
         await harness.WorkAll(Cancellation);
@@ -134,7 +134,7 @@ internal sealed class RunLifeFixture
     {
         await using var harness = new RehearsedHarness(KeyValuePair.Create<string, string?>("Harness:MaximumParallelRuns", "2"));
         var answer = new TaskCompletionSource<AgentOutcome>();
-        _ = harness.Agent.Asked<ReadinessVerdict>().ReturnsLazily(() => answer.Task);
+        _ = harness.Agent.Asked<Estimate>().ReturnsLazily(() => answer.Task);
         Enumerable.Range(1, 5).Select(Tickets.Numbered).ToList().ForEach(harness.Put);
         await harness.TakeFlagged();
 
@@ -157,7 +157,7 @@ internal sealed class RunLifeFixture
     /// <summary>The comment is posted, but the board fails before the flag is gone.</summary>
     private static async Task InterruptUnflagging(RehearsedHarness harness)
     {
-        harness.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.NotReady);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
         harness.Tickets.BreakFlagRemovalOnce();
         var handle = () => harness.Handle(Tickets.Flagged);
         await handle.ShouldThrow<HttpRequestException>();

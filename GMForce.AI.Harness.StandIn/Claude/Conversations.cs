@@ -9,10 +9,17 @@ internal sealed class Conversations(TimeProvider clock)
 {
     private const string GateRefusal = "load the convention skills it needs";
     private readonly ConcurrentDictionary<int, (DateTimeOffset First, DateTimeOffset Last)> _work = new();
+    // An agent of the settings that is not the first one for the work, so the harness has to follow the choice.
+    private const string ChosenAgent = "quick";
+    private const string ChosenModel = "haiku";
     private readonly ConcurrentDictionary<int, bool> _gated = new();
+    private readonly ConcurrentDictionary<string, bool> _coders = new();
     private int _refusals;
 
     public bool WasLimited => _refusals > 0;
+
+    /// <summary>True when only the model the estimate asked for has implemented tickets.</summary>
+    public bool FollowedChoice => !_coders.IsEmpty && _coders.Keys.All(model => model.Contains(ChosenModel, StringComparison.Ordinal));
 
     public bool WasGated(Rehearsal rehearsal) => _gated.ContainsKey(rehearsal.Id);
 
@@ -27,7 +34,7 @@ internal sealed class Conversations(TimeProvider clock)
 
     /// <summary>The allowance runs out once, in the middle of the work on one ticket.</summary>
     public bool IsLimited(MessageRequest request) =>
-        request is { IsReadiness: false, Step: 3 } && request.Rehearsal == Rehearsal.Limited && Interlocked.CompareExchange(ref _refusals, 1, 0) == 0;
+        request is { IsEstimation: false, Step: 3 } && request.Rehearsal == Rehearsal.Limited && Interlocked.CompareExchange(ref _refusals, 1, 0) == 0;
 
     public JsonObject Answer(MessageRequest request)
     {
@@ -35,9 +42,9 @@ internal sealed class Conversations(TimeProvider clock)
         {
             return Answers.Text("done");
         }
-        if (request.IsReadiness)
+        if (request.IsEstimation)
         {
-            return Answers.Readiness(rehearsal == Rehearsal.Vague ? Rehearsal.MissingQuestion : null);
+            return Answers.Estimate(rehearsal == Rehearsal.Vague ? Rehearsal.MissingQuestion : null, ChosenAgent);
         }
         Remember(request, rehearsal);
         var steps = request.IsRepair ? rehearsal.Repair : rehearsal.Steps;
@@ -48,6 +55,7 @@ internal sealed class Conversations(TimeProvider clock)
     private void Remember(MessageRequest request, Rehearsal rehearsal)
     {
         var now = clock.GetUtcNow();
+        _coders[request.Model] = true;
         _ = _work.AddOrUpdate(rehearsal.Id, (now, now), (_, period) => (period.First, now));
         if (request.Contains(GateRefusal))
         {

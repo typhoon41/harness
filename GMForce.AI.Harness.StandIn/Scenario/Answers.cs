@@ -31,14 +31,24 @@ internal static class Answers
         ["missing"] = new JsonArray()
     });
 
-    public static JsonObject Readiness(string? question)
+    /// <param name="coder">The agent the played estimator wants for the work.</param>
+    public static JsonObject Estimate(string? question, string coder)
     {
         var missing = new JsonArray();
         if (question is not null)
         {
             missing.Add(new JsonObject { ["what"] = question, ["why"] = "Somebody would guess.", ["suggestion"] = "Blue." });
         }
-        return Tool(AnswerTool, new JsonObject { ["ready"] = question is null, ["summary"] = "Rehearsed verdict.", ["missing"] = missing });
+        return Tool(AnswerTool, new JsonObject
+        {
+            ["ready"] = question is null,
+            ["summary"] = "Rehearsed verdict.",
+            ["missing"] = missing,
+            ["complexity"] = 1,
+            ["complexityReason"] = "It is one new file.",
+            ["likelyPaths"] = new JsonArray("."),
+            ["choices"] = new JsonArray(new JsonObject { ["stage"] = "Coding", ["agent"] = coder, ["reason"] = "One file needs no more." })
+        });
     }
 
     private static JsonObject Tool(string name, JsonObject input) => new() { ["type"] = "tool_use", ["name"] = name, ["input"] = input };

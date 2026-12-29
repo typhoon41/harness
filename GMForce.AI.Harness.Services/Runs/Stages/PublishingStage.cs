@@ -1,5 +1,6 @@
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Runs.Outcomes;
 
 namespace GMForce.AI.Harness.Services.Runs.Stages;
@@ -26,6 +27,6 @@ public class PublishingStage(
         var address = await pullRequests.Open(run.State.Branch, pullRequest.Title, pullRequest.Body(run.State.Ticket.Reference), cancellationToken);
         run.Publish(address);
         run.Owe(notices.Completed(run, address));
-        return new Advance();
+        return new Advance(new Decision(Decision.Harness, $"the pull request {address} is open", $"Commit {commit} is pushed."));
     }
 }

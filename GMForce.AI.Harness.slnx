@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Configuration/">
+    <File Path="Configuration/agents.example.json" />
     <File Path="Configuration/harness.example.json" />
   </Folder>
   <Folder Name="/Deployment/">

@@ -25,7 +25,7 @@ internal sealed class TrackerSwitchFixture
     public async Task KeepOwedNoticeForItsTracker()
     {
         await using var before = new RehearsedHarness();
-        before.Agent.AnswerOnce<ReadinessVerdict>(AgentOutcomes.NotReady);
+        before.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
         before.Put(Tickets.Flagged);
         await before.TakeFlagged();
         await before.WorkAll(Cancellation);

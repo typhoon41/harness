@@ -1,5 +1,6 @@
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Settings;
 using GMForce.NDDD.Contracts;
@@ -13,6 +14,7 @@ public class TicketIntake(
     INoticeRetrievalRepository notices,
     IUnitOfWork unitOfWork,
     StageChain chain,
+    DecisionLog decisions,
     HarnessSettings settings,
     TimeProvider clock)
 {
@@ -22,11 +24,18 @@ public class TicketIntake(
         {
             if (ticket.IsFlagged && await IsNew(ticket, cancellationToken))
             {
-                changes.Add(TicketRun.For(ticket.Identity, settings.Repository.BranchFor(ticket.Identity), chain.First, clock.GetUtcNow()));
+                Take(ticket);
             }
         }
 
         _ = await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private void Take(Ticket ticket)
+    {
+        var run = TicketRun.For(ticket.Identity, settings.Repository.BranchFor(ticket.Identity), chain.First, clock.GetUtcNow());
+        changes.Add(run);
+        decisions.Add(run, new Decision(Decision.Harness, "take the ticket", "It carries the flag, and no run is working on it."));
     }
 
     /// <summary>A ticket that came back flagged again gets a new run, but only once its old notice has removed the flag.</summary>

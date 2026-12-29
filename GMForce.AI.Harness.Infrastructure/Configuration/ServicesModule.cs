@@ -1,11 +1,10 @@
 using Autofac;
-using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Infrastructure.Templates;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Runs.Stages;
 using GMForce.AI.Harness.Services.Scheduling;
 using GMForce.AI.Harness.Services.Settings;
-using GMForce.AI.Harness.Services.Usage;
 using GMForce.Bricks.Initialization.Injection;
 
 namespace GMForce.AI.Harness.Infrastructure.Configuration;
@@ -21,16 +20,9 @@ public class ServicesModule(SettingsReader settings) : Module
         _ = builder.RegisterInstance(_templates);
         _ = builder.RegisterInstance(TimeProvider.System);
         builder.SingleInterfaceRegistration<TemplateLibrary>();
-        RegisterAgents(builder);
+        builder.SingleSelfRegistration<DecisionLog>();
         RegisterRuns(builder);
         RegisterScheduling(builder);
-    }
-
-    private static void RegisterAgents(ContainerBuilder builder)
-    {
-        builder.SingleInterfaceRegistration<AgentActivity>();
-        builder.DefaultInterfaceRegistration<UsageGate>();
-        builder.RegisterSelfLifetimeScope<PatientAgent>();
     }
 
     private static void RegisterRuns(ContainerBuilder builder)
@@ -38,6 +30,7 @@ public class ServicesModule(SettingsReader settings) : Module
         _ = builder.RegisterInstance(new StageChain([EstimationStage.StageName, CodingStage.StageName, PublishingStage.StageName]));
         builder.RegisterSelfLifetimeScope<RunJournal>();
         builder.RegisterSelfLifetimeScope<RunNotices>();
+        builder.RegisterSelfLifetimeScope<AgentSelection>();
         builder.RegisterSelfLifetimeScope<RunPipeline>();
         builder.RegisterSelfLifetimeScope<ChangeInspection>();
         builder.RegisterSelfLifetimeScope<CodingSession>();

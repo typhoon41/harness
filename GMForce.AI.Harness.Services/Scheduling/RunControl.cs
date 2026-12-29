@@ -2,6 +2,7 @@ using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Runs;
 
 namespace GMForce.AI.Harness.Services.Scheduling;
@@ -12,6 +13,7 @@ public class RunControl(
     INoticeModificationRepository notices,
     RunJournal journal,
     RunPipeline pipeline,
+    DecisionLog decisions,
     StageChain chain,
     RunScheduler scheduler,
     OrchestratorCondition condition,
@@ -37,6 +39,7 @@ public class RunControl(
         }
 
         run.Retry(chain.First);
+        decisions.Add(run, new Decision(Decision.Person, "try the run again", "Asked for on the status page."));
         await notices.RemoveAllOf(run.Id, cancellationToken);
         await journal.Save(run, cancellationToken);
         scheduler.Wake();

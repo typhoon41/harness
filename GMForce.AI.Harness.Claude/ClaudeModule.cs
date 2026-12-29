@@ -5,9 +5,19 @@ using GMForce.Bricks.Initialization.Injection;
 
 namespace GMForce.AI.Harness.Claude;
 
-public class ClaudeModule(SettingsReader settings) : Module
+public class ClaudeModule : Module
 {
-    private readonly ClaudeCredential _credential = settings.Read(ClaudeCredential.Section, new ClaudeCredentialValidator());
+    private readonly ClaudeCredential _credential;
+
+    public ClaudeModule(SettingsReader settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.RefuseMoved($"{ClaudeCredential.Section}:Marketplaces", "Marketplaces in agents.json");
+        settings.RefuseMoved($"{ClaudeCredential.Section}:RequiredPlugins", "Plugins in agents.json");
+        settings.RefuseMoved($"{ClaudeCredential.Section}:ReadinessTools", "Stages:Estimation:Tools in agents.json");
+        settings.RefuseMoved($"{ClaudeCredential.Section}:ImplementationTools", "Stages:Coding:Tools in agents.json");
+        _credential = settings.Read(ClaudeCredential.Section, new ClaudeCredentialValidator());
+    }
 
     protected override void Load(ContainerBuilder builder)
     {

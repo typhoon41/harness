@@ -15,13 +15,13 @@ public class CodingSession(
     RunJournal journal,
     HarnessSettings settings)
 {
-    public async Task<ImplementationReport> Advance(TicketRun run, Ticket ticket, Worktree worktree, CancellationToken cancellationToken)
+    public async Task<ImplementationReport> Advance(TicketRun run, Ticket ticket, Worktree worktree, AgentProfile coder,
+        CancellationToken cancellationToken)
     {
         var session = run.State.SessionId is { } existing
             ? new AgentSession(existing, true)
             : await Start(run, worktree, cancellationToken);
-        var request = new AgentRequest(run.Id, worktree.Folder, session, settings.Claude.Implementation(settings.Models),
-            Prompt(run, ticket, session), typeof(ImplementationReport));
+        var request = new AgentRequest(run.Id, worktree.Folder, session, coder, Prompt(run, ticket, session), typeof(ImplementationReport));
 
         var answer = await agent.Ask(request, cancellationToken);
         run.Spend(answer.SessionCost);

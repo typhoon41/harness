@@ -1,26 +1,33 @@
 ﻿using System.Text.Json;
 using GMForce.AI.Harness.Agents;
+using GMForce.AI.Harness.Infrastructure.Logging;
 
 namespace GMForce.AI.Harness.Claude;
 
 /// <summary>Collects what matters from the messages Claude Code prints while it works.</summary>
-public class ClaudeTranscript(AnswerSchema schema)
+/// <param name="content">Hides the token, because the answer ends up in comments and logs.</param>
+public class ClaudeTranscript(AnswerSchema schema, LogContent content)
 {
     private const int TooManyRequests = 429;
     private const int Overloaded = 529;
     private const string UnknownSession = "No conversation found";
     private readonly List<string> _otherOutput = [];
+    private readonly List<string> _skills = [];
     private JsonElement? _result;
     private DateTimeOffset? _resetsAt;
+
+    /// <summary>The rules Claude picked up. A change made without the matching ones is worth a second look.</summary>
+    public IReadOnlyList<string> LoadedSkills => [.. _skills.Distinct()];
 
     public bool LacksSession => _otherOutput.Any(line => line.Contains(UnknownSession, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Reads a line and returns what Claude is doing, when the line tells.</summary>
     public string? Add(string line)
     {
-        if (Parse(line) is not { } message)
+        var text = content.Hide(line);
+        if (Parse(text) is not { } message)
         {
-            _otherOutput.Add(line);
+            _otherOutput.Add(text);
             return null;
         }
         switch (Text(message, "type"))
@@ -32,7 +39,7 @@ public class ClaudeTranscript(AnswerSchema schema)
                 _resetsAt = Reset(message);
                 return null;
             case "assistant":
-                return Activity(message);
+                return Follow(new AssistantMessage(message));
             default:
                 return null;
         }
@@ -48,7 +55,7 @@ public class ClaudeTranscript(AnswerSchema schema)
         {
             return IsRefusedForNow(result) ? new UsageSpent(_resetsAt) : new AgentFailure($"Claude reported an error: {Describe(result)}");
         }
-        return result.TryGetProperty("structured_output", out var content) && schema.Read(content) is { } answer
+        return result.TryGetProperty("structured_output", out var output) && schema.Read(output) is { } answer
             ? new AgentAnswer(answer, Cost(result))
             : new AgentFailure($"Claude's answer does not have the requested form ({Text(result, "subtype")}).");
     }
@@ -75,17 +82,11 @@ public class ClaudeTranscript(AnswerSchema schema)
             ? DateTimeOffset.FromUnixTimeSeconds(seconds.GetInt64())
             : null;
 
-    private static string? Activity(JsonElement message) =>
-        message.TryGetProperty("message", out var body) && body.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array
-            ? content.EnumerateArray().Select(DescribeBlock).LastOrDefault(activity => activity is not null)
-            : null;
-
-    private static string? DescribeBlock(JsonElement block) => Text(block, "type") switch
+    private string? Follow(AssistantMessage message)
     {
-        "tool_use" => $"Uses {Text(block, "name")}",
-        "text" => Text(block, "text")?.Split('\n')[0],
-        _ => null
-    };
+        _skills.AddRange(message.LoadedSkills());
+        return message.Activity();
+    }
 
     private static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
