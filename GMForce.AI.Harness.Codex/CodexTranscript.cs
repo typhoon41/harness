@@ -45,7 +45,7 @@ public class CodexTranscript : IAgentTranscript
 
     public bool LacksThread => _problems.Any(problem => problem.Contains(UnknownThread, StringComparison.OrdinalIgnoreCase));
 
-    public IReadOnlyList<SessionEntry> Read(string line) => [CodexSession.Read(line)];
+    public IReadOnlyList<SessionEntry> Read(string line) => [CodexSession.Read(_content.Hide(line))];
 
     public string? Add(string line)
     {

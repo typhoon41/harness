@@ -12,7 +12,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GMForce.AI.Harness.Tests.Codex;
 
-/// <summary>The real client with a script in place of Codex. The script knows one thread, and answers with the word that follows "exec".</summary>
+/// <summary>
+/// The real client with a script in place of Codex. The script knows one thread. It answers with the word that follows "exec" and
+/// with the password it got.
+/// </summary>
 internal sealed class FakedCodex : IDisposable
 {
     public const string KnownThread = "known-thread";
@@ -24,13 +27,14 @@ internal sealed class FakedCodex : IDisposable
             exit 1
         fi
         printf '%s\n' '{"type":"thread.started","thread_id":"{{{KnownThread}}}"}'
-        printf '{"type":"item.completed","item":{"type":"agent_message","text":"{\\"what\\":\\"%s\\",\\"why\\":\\"\\",\\"suggestion\\":\\"\\"}"}}\n' "$2"
+        printf '{"type":"item.completed","item":{"type":"agent_message","text":"{\\"what\\":\\"%s\\",\\"why\\":\\"\\",\\"suggestion\\":\\"%s\\"}"}}\n' "$2" "$CODEX_API_KEY"
         printf '%s\n' '{"type":"turn.completed","usage":{}}'
         """;
 
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("codex-");
     private readonly WorkplaceSettings _workplace;
     private readonly CodexClient _client;
+    private readonly FakedLog<SessionLog> _log = new();
 
     public FakedCodex()
     {
@@ -48,12 +52,15 @@ internal sealed class FakedCodex : IDisposable
         var content = new LogContent("");
         var processes = new AgentProcesses(new AgentStartInfo(_workplace, new HarnessSettings()), _workplace,
             new CommandLog(content, NullLogger<CommandLog>.Instance), TimeProvider.System);
-        var sessions = new AgentSessions(processes, A.Fake<IAgentActivity>(), new SessionLog(content, NullLogger<SessionLog>.Instance),
+        var sessions = new AgentSessions(processes, A.Fake<IAgentActivity>(), new SessionLog(content, _log.Logger),
             NullLogger<AgentSessions>.Instance);
         var settings = new CodexSettings { ExecutablePath = program.Replace('\\', '/'), RunTimeout = TimeSpan.FromMinutes(1) };
         _client = new CodexClient(sessions, new CodexCommandLine(settings, _workplace), new CodexThreads(_workplace), new SchemaFiles(_workplace),
             new GatewayPasses(), content, NullLogger<CodexClient>.Instance);
     }
+
+    /// <summary>What the log of the sessions shows.</summary>
+    public string[] Log => _log.Messages;
 
     /// <summary>Returns how the script was started in the end.</summary>
     public async Task<string> Run(AgentSession session)
