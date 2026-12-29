@@ -43,19 +43,17 @@ public partial class PickupAgent(
         }
         catch (AgentFailedException exception)
         {
-            return Failed(profile, exception.Message);
+            return PickupAnswer.Failed(profile.Name, exception.Message);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Failed(profile, $"It did not answer within {LongestWait}.");
+            return PickupAnswer.Failed(profile.Name, $"It did not answer within {LongestWait}.");
         }
         finally
         {
             activity.Forget(WorktreeId);
         }
     }
-
-    private static PickupAnswer Failed(AgentProfile profile, string reason) => new(profile.Name, new PickupReport("", reason, []), 0);
 
     [LoggerMessage(LogLevel.Information, "{Name} compares the tickets with the work in progress")]
     private partial void LogComparison(string name);

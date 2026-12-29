@@ -17,6 +17,7 @@ public class PickupModule : Module
         builder.RegisterSelfLifetimeScope<TicketCandidates>();
         builder.RegisterSelfLifetimeScope<ConflictPrompt>();
         builder.RegisterSelfLifetimeScope<PickupAgent>();
+        builder.RegisterSelfLifetimeScope<ComparisonHistory>();
         builder.RegisterSelfLifetimeScope<ConflictCheck>();
         builder.RegisterSelfLifetimeScope<TicketChooser>();
         builder.RegisterSelfLifetimeScope<TicketPickup>();

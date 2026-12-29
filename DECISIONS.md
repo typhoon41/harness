@@ -12,7 +12,8 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   answer would bring a new ticket and perhaps the next question. After a restart the limit counts as reached, because nobody
   knows how it was before.
 - **An agent that fails to compare tickets has chosen none.** The harness asks again when something changes, instead of taking a
-  ticket that nobody compared.
+  ticket that nobody compared. It also asks again after a restart, because somebody may have removed the cause. An answer that
+  names no ticket is stored and survives a restart, so it is paid for only once.
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
 - **An edited ticket is estimated again,** so an agent implements only text that was checked.
@@ -79,7 +80,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 ## Operations
 
-- **The database is SQLite, not a server.** One process writes two small tables. A database server would add a container, a
+- **The database is SQLite, not a server.** One process writes a few small tables. A database server would add a container, a
   password and backups without a gain. Change this when several harnesses have to share their runs.
 - **Runs are never deleted.** Nothing in the harness removes one, every migration keeps them, and Compose does not own their
   volume. Copies made before an upgrade stay as well. A cleanup needs a new decision.

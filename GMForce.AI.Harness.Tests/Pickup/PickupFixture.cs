@@ -63,6 +63,20 @@ internal sealed class PickupFixture
         (unchanged, harness.Agent.Pickups().Length).ShouldEqual((1, 2));
     }
 
+    [TestCaseSource(typeof(RestartSource), nameof(RestartSource.Cases))]
+    public async Task RememberAnswerAcrossRestart(RestartData data)
+    {
+        await using var harness = await WithWork();
+        _ = harness.Agent.Asked<PickupReport>().Returns(data.Answer);
+        await harness.TakeFlagged();
+        await using var restarted = harness.Restarted();
+        PutTickets(restarted);
+
+        await restarted.TakeFlagged();
+
+        restarted.Agent.Pickups().Length.ShouldEqual(data.ExpectedQuestions);
+    }
+
     /// <remarks>The agent compares ten tickets at one go. One look asks it only once, so the last of them finds nothing new to ask.</remarks>
     [Test]
     public async Task CompareLessUrgentTicketsLater()
@@ -169,12 +183,17 @@ internal sealed class PickupFixture
     private static async Task<RehearsedHarness> WithWork()
     {
         var result = new RehearsedHarness();
-        result.Put(Tickets.Numbered(5) with { IsFlagged = false });
-        result.Put(Tickets.Numbered(7));
-        result.Put(Tickets.Numbered(8) with { Priority = "1" });
-        result.Put(Tickets.Numbered(9) with { Priority = "2" });
+        PutTickets(result);
         await result.Store(TicketRuns.Estimated(7));
         return result;
+    }
+
+    private static void PutTickets(RehearsedHarness harness)
+    {
+        harness.Put(Tickets.Numbered(5) with { IsFlagged = false });
+        harness.Put(Tickets.Numbered(7));
+        harness.Put(Tickets.Numbered(8) with { Priority = "1" });
+        harness.Put(Tickets.Numbered(9) with { Priority = "2" });
     }
 
     private static async Task<string[]> References(RehearsedHarness harness) =>

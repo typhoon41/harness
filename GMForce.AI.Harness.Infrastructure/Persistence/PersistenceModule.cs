@@ -1,4 +1,5 @@
 using Autofac;
+using GMForce.AI.Harness.Infrastructure.Persistence.DeclinedComparisons;
 using GMForce.AI.Harness.Infrastructure.Persistence.Notices;
 using GMForce.AI.Harness.Infrastructure.Persistence.TicketRuns;
 using GMForce.AI.Harness.Infrastructure.Persistence.UsagePauses;
@@ -21,6 +22,8 @@ public class PersistenceModule : Module
         builder.DefaultInterfaceRegistration<NoticeModificationRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseRetrievalRepository>();
         builder.DefaultInterfaceRegistration<UsagePauseModificationRepository>();
+        builder.DefaultInterfaceRegistration<DeclinedComparisonRetrievalRepository>();
+        builder.DefaultInterfaceRegistration<DeclinedComparisonModificationRepository>();
         builder.RegisterSelfLifetimeScope<DatabaseUpgrade>();
     }
 }

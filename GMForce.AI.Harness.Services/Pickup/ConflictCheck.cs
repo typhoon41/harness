@@ -4,7 +4,7 @@ using GMForce.AI.Harness.Services.Decisions;
 namespace GMForce.AI.Harness.Services.Pickup;
 
 /// <summary>Lets an agent choose a ticket that does not get in the way of the work in progress.</summary>
-public class ConflictCheck(ConflictPrompt prompt, PickupAgent agent, PickupMemory memory, DecisionLog decisions)
+public class ConflictCheck(ConflictPrompt prompt, PickupAgent agent, ComparisonHistory history, DecisionLog decisions)
 {
     /// <summary>
     /// Returns null when no ticket was found that can be taken now. At most one question is asked, because nobody's answer is read
@@ -13,7 +13,7 @@ public class ConflictCheck(ConflictPrompt prompt, PickupAgent agent, PickupMemor
     public async Task<PickedTicket?> Choose(IReadOnlyList<Ticket> candidates, IReadOnlyList<TicketRun> running, CancellationToken cancellationToken)
     {
         var comparisons = await prompt.For(candidates, running, cancellationToken);
-        if (comparisons.FirstOrDefault(comparison => !memory.Declined.Contains(comparison.Fingerprint)) is not { } next
+        if (await history.FirstNewOf(comparisons, cancellationToken) is not { } next
             || await agent.Ask(next.Question, cancellationToken) is not { } answer)
         {
             return null;
@@ -22,7 +22,7 @@ public class ConflictCheck(ConflictPrompt prompt, PickupAgent agent, PickupMemor
         var result = Settle(next, answer);
         if (result is null)
         {
-            memory.Declined = [.. comparisons.Select(comparison => comparison.Fingerprint).Intersect(memory.Declined), next.Fingerprint];
+            await history.Add(next, answer, comparisons, cancellationToken);
         }
 
         return result;
