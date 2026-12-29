@@ -14,5 +14,7 @@ internal static class FakeCalls
     public static string[] Comments(this object page) =>
         [.. page.CallsTo(Comment).GroupBy(call => (call.Arguments[0], call.Arguments[1])).Select(calls => $"{calls.Last().Arguments[2]}")];
 
+    public static string[] CommentKeys(this object page) => [.. page.CallsTo(Comment).Select(call => $"{call.Arguments[1]}")];
+
     public static bool HasComment(this object page, string key) => page.CallsTo(Comment).Any(call => key.Equals(call.Arguments[1]));
 }

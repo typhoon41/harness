@@ -10,11 +10,9 @@ public record TicketComment(string Author, string Account, string Text)
 {
     private const string Signature = "harness:";
 
-    /// <summary>
-    /// The harness's own comments and the answers to them are left out of the ticket, so they never change its text. Otherwise an
-    /// answer would make the run start over.
-    /// </summary>
-    public bool IsPartOfTicket() => !IsAnswer() && !IsSigned();
+    public bool IsQuestion() => Text.Contains(SignatureFor(Notice.QuestionMark), StringComparison.Ordinal);
+
+    public bool IsAnswer() => AnswerPrefix.IsIn(PlainText.Of(Text));
 
     /// <remarks>An answer can quote the question together with its signature.</remarks>
     public bool IsFromPerson() => IsAnswer() || !IsSigned();
@@ -26,8 +24,6 @@ public record TicketComment(string Author, string Account, string Text)
     public Remark ToRemark() => new(Account, PlainText.Of(Text));
 
     public static string SignatureFor(string key) => $"{Signature}{key}";
-
-    private bool IsAnswer() => AnswerPrefix.IsIn(PlainText.Of(Text));
 
     private bool IsSigned() => Text.Contains(Signature, StringComparison.Ordinal);
 }

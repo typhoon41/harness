@@ -25,9 +25,10 @@ public class RunNotices(ITemplateLibrary templates, TimeProvider clock)
     /// <summary>Brings the pull request's description up to date. It has no text, because the description is written at delivery.</summary>
     public Notice Described(TicketRun run) => Notice.For(run, DescriptionChannel.ChannelName, "", clock.GetUtcNow());
 
+    /// <summary>Everything people write below it can be an answer.</summary>
     /// <param name="template">The name of a template for comments.</param>
-    public Notice On(string channel, TicketRun run, string template, IReadOnlyDictionary<string, string> values) =>
-        Notice.For(run, channel, templates.Render($"Comments/{template}", values), clock.GetUtcNow());
+    public Notice Question(string channel, TicketRun run, string template, IReadOnlyDictionary<string, string> values) =>
+        On(channel, run, template, values).AsQuestion();
 
     public string List(IReadOnlyList<MissingDetail> missing) => string.Join("\n", missing.Select(detail =>
         templates.Render("Comments/missing-detail", new Dictionary<string, string>
@@ -39,4 +40,7 @@ public class RunNotices(ITemplateLibrary templates, TimeProvider clock)
 
     private Notice OnTicket(TicketRun run, string template, IReadOnlyDictionary<string, string> values) =>
         On(TicketChannel.ChannelName, run, template, values);
+
+    private Notice On(string channel, TicketRun run, string template, IReadOnlyDictionary<string, string> values) =>
+        Notice.For(run, channel, templates.Render($"Comments/{template}", values), clock.GetUtcNow());
 }

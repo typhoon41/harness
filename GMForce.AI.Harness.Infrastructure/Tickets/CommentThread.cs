@@ -7,7 +7,18 @@ public class CommentThread(IReadOnlyList<TicketComment> comments)
 {
     public bool Has(string key) => comments.Any(comment => comment.Carries(key));
 
-    public IEnumerable<TicketSection> Sections() => comments.Where(comment => comment.IsPartOfTicket()).Select(comment => comment.ToSection());
+    /// <summary>
+    /// The harness's own comments and the answers to its questions are left out of the ticket, so they never change its text.
+    /// Otherwise an answer would make the run start over. Before the first question there is nothing to answer, so whatever people
+    /// have written until then belongs to the ticket.
+    /// </summary>
+    public IEnumerable<TicketSection> Sections()
+    {
+        var untilQuestion = comments.TakeWhile(comment => !comment.IsQuestion()).Count();
+        return comments
+            .Where((comment, position) => comment.IsFromPerson() && (position < untilQuestion || !comment.IsAnswer()))
+            .Select(comment => comment.ToSection());
+    }
 
     public IReadOnlyList<Remark> RemarksAfter(string key) =>
     [
