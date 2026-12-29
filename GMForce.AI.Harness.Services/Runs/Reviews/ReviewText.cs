@@ -8,7 +8,7 @@ namespace GMForce.AI.Harness.Services.Runs.Reviews;
 public class ReviewText(ITemplateLibrary templates)
 {
     private const int ShownRounds = 4;
-    private const int LongestRound = PageText.Longest / ShownRounds;
+    private const int LongestPart = PageText.Longest / (ShownRounds + 1);
 
     /// <summary>What every reviewer said in the round, each under its name.</summary>
     public string Findings(ReviewRound round) => string.Join("\n\n", round.Reviews.Select(Render));
@@ -30,9 +30,9 @@ public class ReviewText(ITemplateLibrary templates)
         {
             ["number"] = $"{round.Number}",
             ["verdict"] = round.Verdict(),
-            ["exchange"] = PageText.Of(Exchange(round), LongestRound)
+            ["exchange"] = PageText.Of(Exchange(round), LongestPart)
         }));
-        return Paragraphs([draft.Body(state.Ticket.Reference), .. rounds]);
+        return Paragraphs([PageText.Of(draft.Body(state.Ticket.Reference), LongestPart), .. rounds]);
     }
 
     private string Render(AgentReview review) => templates.Render("Comments/agent-review", new Dictionary<string, string>

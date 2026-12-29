@@ -23,6 +23,13 @@ public partial class DecisionLog(ILogger<DecisionLog> logger)
         Write(decision);
     }
 
+    /// <summary>For a decision of a stage about no single ticket.</summary>
+    public void Add(string stage, Decision decision)
+    {
+        using var scope = RunLabels.Begin(logger, stage, Name);
+        Write(decision);
+    }
+
     /// <summary>For a decision about all runs. It still names the run whose work led to it.</summary>
     public void Add(Decision decision)
     {

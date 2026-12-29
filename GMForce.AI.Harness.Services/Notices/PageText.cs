@@ -15,6 +15,6 @@ public static class PageText
     {
         ArgumentNullException.ThrowIfNull(text);
         var safe = text.Replace("@", $"@{Divider}", StringComparison.Ordinal).Replace("<", $"<{Divider}", StringComparison.Ordinal);
-        return safe.Length <= longest ? safe : $"{safe[..longest]}\n\n(Shortened. The review log has the whole text.)";
+        return safe.Length <= longest ? safe : $"{safe[..longest]}\n\n(Shortened. The logs have the whole text.)";
     }
 }

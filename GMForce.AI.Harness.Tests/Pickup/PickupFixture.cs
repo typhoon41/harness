@@ -63,6 +63,40 @@ internal sealed class PickupFixture
         (unchanged, harness.Agent.Pickups().Length).ShouldEqual((1, 2));
     }
 
+    [TestCaseSource(typeof(RestartSource), nameof(RestartSource.Cases))]
+    public async Task RememberAnswerAcrossRestart(RestartData data)
+    {
+        await using var harness = await WithWork();
+        _ = harness.Agent.Asked<PickupReport>().Returns(data.Answer);
+        await harness.TakeFlagged();
+        await using var restarted = harness.Restarted();
+        PutTickets(restarted);
+
+        await restarted.TakeFlagged();
+
+        restarted.Agent.Pickups().Length.ShouldEqual(data.ExpectedQuestions);
+    }
+
+    /// <remarks>The agent compares ten tickets at one go. One look asks it only once, so the last of them finds nothing new to ask.</remarks>
+    [Test]
+    public async Task CompareLessUrgentTicketsLater()
+    {
+        await using var harness = await WithWork();
+        foreach (var id in Enumerable.Range(10, 10))
+        {
+            harness.Put(Tickets.Numbered(id) with { Priority = "3" });
+        }
+
+        _ = harness.Agent.Asked<PickupReport>().Returns(PickupReports.TakingNone);
+        await harness.TakeFlagged();
+        await harness.TakeFlagged();
+        await harness.TakeFlagged();
+
+        (await harness.LogLines("decisions")).Where(line => line.Contains("take no ticket now", StringComparison.Ordinal))
+            .Select(line => line.Split(" | ")[2]).ToArray()
+            .ShouldEqual(["instead of: AB#8, AB#9, AB#10, AB#11, AB#12, AB#13, AB#14, AB#15, AB#16, AB#17", "instead of: AB#18, AB#19"]);
+    }
+
     [Test]
     public async Task AskAgainAfterReset()
     {
@@ -93,7 +127,7 @@ internal sealed class PickupFixture
         await harness.TakeFlagged();
 
         Assert.That(await harness.LogLines("decisions"),
-            Has.One.EndsWith("haiku: take no ticket now | instead of: none | because: It did not answer within 00:05:00."));
+            Has.One.EndsWith("stage=Pickup round= agent= | haiku: take no ticket now | instead of: AB#8, AB#9 | because: It did not answer within 00:05:00."));
     }
 
     [Test]
@@ -149,12 +183,17 @@ internal sealed class PickupFixture
     private static async Task<RehearsedHarness> WithWork()
     {
         var result = new RehearsedHarness();
-        result.Put(Tickets.Numbered(5) with { IsFlagged = false });
-        result.Put(Tickets.Numbered(7));
-        result.Put(Tickets.Numbered(8) with { Priority = "1" });
-        result.Put(Tickets.Numbered(9) with { Priority = "2" });
+        PutTickets(result);
         await result.Store(TicketRuns.Estimated(7));
         return result;
+    }
+
+    private static void PutTickets(RehearsedHarness harness)
+    {
+        harness.Put(Tickets.Numbered(5) with { IsFlagged = false });
+        harness.Put(Tickets.Numbered(7));
+        harness.Put(Tickets.Numbered(8) with { Priority = "1" });
+        harness.Put(Tickets.Numbered(9) with { Priority = "2" });
     }
 
     private static async Task<string[]> References(RehearsedHarness harness) =>
