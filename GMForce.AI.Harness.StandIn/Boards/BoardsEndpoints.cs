@@ -17,8 +17,8 @@ internal static class BoardsEndpoints
             context.HttpContext.Request.Headers.Authorization == expected ? await next(context) : Results.Content(SignInPage, "text/html", null, 203));
         _ = items.MapPost("/wiql", (Board board) => new { workItems = board.Tagged(Rehearsal.Flag).Select(item => new { id = item.Id }) });
         _ = items.MapGet("/workitems/{id:int}", (int id, Board board) => board.Find(id) is { } item ? Results.Ok(item.ToResponse()) : Results.NotFound());
-        _ = items.MapGet("/workItems/{id:int}/comments", (int id, Board board) =>
-            board.Find(id) is { } item ? Results.Ok(item.CommentsToResponse()) : Results.NotFound());
+        _ = items.MapGet("/workItems/{id:int}/comments", (int id, Board board, TimeProvider clock) =>
+            board.Find(id) is { } item ? Results.Ok(item.CommentsToResponse(clock.GetUtcNow())) : Results.NotFound());
         _ = items.MapPost("/workItems/{id:int}/comments", (int id, JsonObject comment, Board board) =>
         {
             board.Comment(id, comment["text"]?.ToString() ?? "");

@@ -16,7 +16,9 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **Jira's token is confirmed before every search.** Jira answers a refused token with an empty search and `404`, which would
   look like "no tickets" and "ticket deleted".
 - **Settings that moved stop the start.** Ignoring an old flag setting would silently pick up nothing.
-- **The harness opens normal pull requests and never merges.** Model reviews are planned, not missing.
+- **The harness opens normal pull requests and never merges.** Only a person does that.
+- **Its own comments and the answers to them are no part of the ticket,** so an answer does not make the run start over. Any
+  other new comment does, because it changes the ticket.
 
 ## Agents
 
@@ -27,6 +29,24 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **The skills and the plugins' files are allowed in every stage,** whatever `Tools` says. An agent without them would work
   against rules the others follow.
 - **A decision is one line in a log of its own.** An agent's reasoning stays in its session log.
+
+## Review and people
+
+- **Agents settle findings without comments.** Each comment sends mails, and nobody has to act on these. The exchange is in the
+  pull request's description, whose changes send none, and in the review log. The description therefore belongs to the harness.
+- **One agent that wants a person is enough,** however many reviewers accept the change. So are agents that do not agree within
+  the allowed rounds, because they would spend the allowance without an end.
+- **An answer needs a prefix.** The harness writes with its owner's account, and GitHub refuses a review of one's own pull
+  request. A prefix also keeps a remark such as "looks good, but" from starting work.
+- **Every comment of the harness ends with an invisible mark,** because its account cannot tell it from its owner. Only the
+  last line counts, so a person can quote a whole comment and is still heard.
+- **Names of people in an agent's text are broken up** with a character nobody sees. Otherwise an agent could mail strangers in
+  the owner's name.
+- **Published commits are never rewritten,** neither by an agent nor by a push with force. A person may have reviewed them.
+- **An edited ticket keeps published work.** Starting over would throw away the branch of an open pull request, so the coding
+  agent compares the branch with the new text instead.
+- **Reviewers start a new session in every round** and get the open findings and the new commits. Reading a long session again
+  would cost more than that.
 
 ## Claude Code
 

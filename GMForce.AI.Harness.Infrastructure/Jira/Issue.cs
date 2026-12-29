@@ -14,10 +14,10 @@ public class Issue(JsonElement content, JiraSettings settings, TicketSettings ti
 
     public bool IsFlagged() => ReadyLabels().Count > 0 && !settings.IgnoredStates.Contains(TextOf("status"), StringComparer.OrdinalIgnoreCase);
 
-    public Ticket ToTicket(IReadOnlyList<TicketComment> comments) => new(Identity(), IsFlagged(),
+    public Ticket ToTicket(CommentThread comments) => new(Identity(), IsFlagged(),
     [
         .. settings.TextFields.Select(field => new TicketSection(NameOf(field), LongTextOf(field))).Where(section => section.Text.Length > 0),
-        .. comments.Select(comment => comment.ToSection())
+        .. comments.Sections()
     ]);
 
     private TicketIdentity Identity() => new(Key, settings.ReferencePattern.Replace("{id}", Key, StringComparison.Ordinal), TextOf("summary"),

@@ -21,7 +21,7 @@ internal sealed class IssueFixture
     {
         var issue = new Issue(Issues.Labelled("Agent-Ready"), Issues.Settings, Issues.Tickets);
 
-        var ticket = issue.ToTicket([new TicketComment("Somebody", "<p>Agreed.</p>")]);
+        var ticket = issue.ToTicket(new CommentThread([new TicketComment("Somebody", "somebody", "<p>Agreed.</p>")]));
 
         ticket.ShouldEqual(new Ticket(
             new TicketIdentity("PROJ-7", "PROJ-7", "Add a button", new Uri("https://jira.example/browse/PROJ-7")) { Tracker = "Jira" },

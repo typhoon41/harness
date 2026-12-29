@@ -25,7 +25,8 @@ internal static class JiraEndpoints
         var known = issues.MapGroup("").AddEndpointFilter(async (context, next) =>
             context.HttpContext.Request.Headers.Authorization == expected ? await next(context) : Results.NotFound());
         _ = known.MapGet(Issue, (int id, Board board) => board.Find(id) is { } item ? Results.Ok(item.ToIssue()) : Results.NotFound());
-        _ = known.MapGet($"{Issue}/comment", (int id, Board board) => board.Find(id) is { } item ? Results.Ok(item.CommentsToIssue()) : Results.NotFound());
+        _ = known.MapGet($"{Issue}/comment", (int id, Board board, TimeProvider clock) =>
+            board.Find(id) is { } item ? Results.Ok(item.CommentsToIssue(clock.GetUtcNow())) : Results.NotFound());
         _ = known.MapPost($"{Issue}/comment", Comment);
         _ = known.MapPut(Issue, Unlabel);
     }

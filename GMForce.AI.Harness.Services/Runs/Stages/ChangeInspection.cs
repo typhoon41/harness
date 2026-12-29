@@ -8,11 +8,15 @@ namespace GMForce.AI.Harness.Services.Runs.Stages;
 public class ChangeInspection(IWorkspace workspace, HarnessSettings settings)
 {
     /// <summary>Returns the problems as text for the agent, or null when the change may be published.</summary>
-    public async Task<string?> Problems(ChangeSet changes, PullRequestDraft pullRequest, Worktree worktree, string reference,
+    public async Task<string?> Problems(TicketRun run, ChangeSet changes, PullRequestDraft pullRequest, Worktree worktree,
         CancellationToken cancellationToken)
     {
         var rules = settings.Repository.Rules();
-        string[] violations = [.. changes.Violations(rules, reference), .. pullRequest.Violations(rules)];
+        string[] violations =
+        [
+            .. changes.Violations(rules, run.State.Ticket.Reference, run.State.PublishedCommit),
+            .. pullRequest.Violations(rules)
+        ];
         return violations.Length > 0
             ? string.Join("\n", violations.Select(violation => $"- {violation}"))
             : await FailedVerification(worktree, cancellationToken);

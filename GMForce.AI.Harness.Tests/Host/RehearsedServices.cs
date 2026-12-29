@@ -18,6 +18,7 @@ internal static class RehearsedServices
         var builder = new ContainerBuilder();
         builder.Populate(Framework(database, harness.LogFolder));
         _ = builder.RegisterModule(new ServicesModule(reader));
+        _ = builder.RegisterModule<ReviewModule>();
         _ = builder.RegisterModule(new AgentsModule(reader, FakedAgent.Provider));
         _ = builder.RegisterModule<PersistenceModule>();
         _ = builder.RegisterModule(new FakedOutsideModule(harness));

@@ -9,6 +9,7 @@ public record RunResponse(
     Uri TicketUrl,
     string Status,
     bool IsFinished,
+    bool IsWaitingForHuman,
     bool CanRetry,
     DateTimeOffset CreatedAt,
     DateTimeOffset? FinishedAt,
@@ -24,8 +25,8 @@ public record RunResponse(
         ArgumentNullException.ThrowIfNull(observed);
         var run = observed.Run;
         return new RunResponse(run.Id, run.State.Ticket.Reference, run.State.Ticket.Title, run.State.Ticket.Url,
-            run.State.Condition.Describe(run.State.Stage), run.IsFinished, run.State.Condition.CanRetry,
+            run.State.Condition.Describe(run.State.Stage), run.IsFinished, run.State.Condition.IsWaitingForHuman, run.State.Condition.CanRetry,
             run.State.CreatedAt, run.State.FinishedAt, run.State.RepairRounds, run.Cost,
-            observed.Activity, run.State.Reason, run.State.Missing, run.State.PullRequestUrl);
+            observed.Activity, run.State.Reason ?? run.State.Question?.Reason, run.State.Missing, run.State.PullRequestUrl);
     }
 }

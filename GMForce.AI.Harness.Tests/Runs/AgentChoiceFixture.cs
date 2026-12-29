@@ -33,6 +33,40 @@ internal sealed class AgentChoiceFixture
     }
 
     [Test]
+    public async Task TellCoderWhoReviewsSoFar()
+    {
+        await using var harness = new RehearsedHarness();
+
+        await harness.Handle(Tickets.Flagged);
+
+        Assert.That(harness.Agent.Implementations().Single().Prompt, Does.Contain("Review, so far opus:\n- opus: ").And.Not.Contain("Coding:\n"));
+    }
+
+    /// <remarks>The author knows best what the change has become, so its choice wins over the one from before the work.</remarks>
+    [Test]
+    public async Task ReviewWithAgentTheCoderChose()
+    {
+        await using var harness = new RehearsedHarness();
+        harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.FinishedChoosing(new AgentChoice("Review", "haiku", "One line.")));
+
+        await harness.Handle(Tickets.Flagged);
+
+        harness.Agent.Reviews().Select(request => request.Profile.Name).ToArray().ShouldEqual(["haiku"]);
+    }
+
+    [Test]
+    public async Task AskOnlyAsManyReviewersAsAllowed()
+    {
+        await using var harness = new RehearsedHarness();
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Choosing(
+            new AgentChoice("Review", "sonnet", "It is risky."), new AgentChoice("Review", "haiku", "A second look is cheap.")));
+
+        await harness.Handle(Tickets.Flagged);
+
+        harness.Agent.Reviews().Select(request => request.Profile.Name).ToArray().ShouldEqual(["sonnet"]);
+    }
+
+    [Test]
     public async Task KeepChosenAgentAfterRestart()
     {
         await using var harness = new RehearsedHarness();

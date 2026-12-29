@@ -52,7 +52,7 @@ internal sealed class MigrationFixture
         var notices = await new NoticeRetrievalRepository(context, Trackers.Jira).Owed(Cancellation);
 
         notices.ShouldEqual([
-            new Notice(StoredRuns.Id, $"{StoredRuns.Id:N}-1893502800", StoredRuns.Id, "Jira", "PROJ-7", "It is unclear.", true)
+            new Notice(StoredRuns.Id, $"{StoredRuns.Id:N}-1893502800", StoredRuns.Id, "Jira", "PROJ-7", "Ticket", "It is unclear.", true)
         ]);
     }
 

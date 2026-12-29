@@ -12,7 +12,8 @@ public class ClaudeCommandLine(HarnessSettings settings, ClaudeCredential creden
     private static readonly string[] RuleTools = ["Skill", "Read(~/.claude/plugins/**)"];
 
     /// <param name="resumes">False creates the session under its id, also when an earlier start never got that far.</param>
-    public AgentCommand For(AgentRequest request, AnswerSchema schema, bool resumes) => new(request.RunId, request.Folder,
+    /// <remarks>The session is the mark, because several reviewers of one run work at the same time.</remarks>
+    public AgentCommand For(AgentRequest request, AnswerSchema schema, bool resumes) => new(request.Session.Id, request.Folder,
     [
         settings.Claude.ExecutablePath,
         "--print",

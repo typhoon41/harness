@@ -24,8 +24,8 @@ internal static class GuardrailSource
                 new GuardrailData(harness => harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Broken), HandledTicket.Failed));
             yield return Row("a gap found during the work sends it back",
                 new GuardrailData(harness => harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.Blocked), HandledTicket.SentBack with { Implementations = 1 }));
-            yield return Row("work that is given up is not published",
-                new GuardrailData(harness => harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.GivenUp), HandledTicket.Failed with { Implementations = 1 }));
+            yield return Row("work that is given up waits for a person",
+                new GuardrailData(harness => harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.GivenUp), HandledTicket.AskedOnTicket));
             yield return Row("a branch that exists already is not touched",
                 new GuardrailData(harness => A.CallTo(() => harness.Workspace.IsPublished("agent/7-add-a-button", A<CancellationToken>._)).Returns(true),
                     HandledTicket.Failed));

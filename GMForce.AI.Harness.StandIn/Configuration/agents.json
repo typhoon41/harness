@@ -6,6 +6,9 @@
     "quick": { "Provider": "Claude", "Model": "claude-haiku-5-5", "Effort": "low", "GoodFor": "one new file" },
     "thorough": { "Provider": "Claude", "Model": "claude-opus-5-5", "Effort": "high", "GoodFor": "everything else" }
   },
+  "Humans": {
+    "owner": { "GitHub": "the-owner", "Tracker": "the-owner" }
+  },
   "Stages": {
     "Estimation": {
       "Agents": [ "estimator" ],
@@ -13,7 +16,15 @@
     },
     "Coding": {
       "Agents": [ "thorough", "quick" ],
+      "Humans": [ "owner" ],
       "Tools": [ "Read(./**)", "Edit(./**)", "Bash(git add *)", "Bash(git commit *)" ]
+    },
+    "Review": {
+      "Agents": [ "thorough" ],
+      "Humans": [ "owner" ],
+      "Reviewers": 1,
+      "MaximumRounds": 3,
+      "Tools": [ "Read(./**)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)" ]
     }
   }
 }

@@ -23,6 +23,11 @@ internal static class RefusedSettingSource
             yield return Row("agent without a model", new RefusedSettingData("Agents:sonnet:Model", ""));
             yield return Row("agent that is not listed",
                 new RefusedSettingData("Stages:Coding:Agents:0", "nobody") { Refused = "Stages:Coding:Agents" });
+            yield return Row("person without an account", new RefusedSettingData("Humans:owner:GitHub", ""));
+            yield return Row("person who is not listed",
+                new RefusedSettingData("Stages:Review:Humans:0", "nobody") { Refused = "Stages:Review:Humans" });
+            yield return Row("no reviewers", new RefusedSettingData("Stages:Review:Reviewers", "0"));
+            yield return Row("no rounds", new RefusedSettingData("Stages:Review:MaximumRounds", "0"));
             yield return Row("misspelled stage", new RefusedSettingData("Stages:Codign:Agents:0", "sonnet") { Refused = "Stages:Codign" });
         }
     }

@@ -8,37 +8,34 @@ namespace GMForce.AI.Harness.StandIn.Claude;
 internal sealed partial class MessageRequest
 {
     private const string TicketMarker = "<ticket>";
-    private const string RepairMarker = "cannot be published yet";
-    private const string EstimationMarker ="You decide whether a ticket";
     private readonly JsonObject[] _messages;
-    private readonly int _assignment;
+    private readonly int _start;
+    private readonly string _prompt;
 
     public MessageRequest(JsonNode body)
     {
         Model = body["model"]?.ToString() ?? "";
         _messages = [.. body["messages"]?.AsArray().OfType<JsonObject>() ?? []];
-        _assignment = Array.FindLastIndex(_messages, message => IsFrom(message, "user") && TextOf(message).Contains(TicketMarker, StringComparison.Ordinal));
-        var text = _assignment < 0 ? "" : TextOf(_messages[_assignment]);
-        Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => text.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
-        IsEstimation = text.Contains(EstimationMarker, StringComparison.Ordinal);
-        IsRepair = text.Contains(RepairMarker, StringComparison.Ordinal);
-        Reference = RequestedReference.Match(text).Groups[1].Value;
+        _start = Array.FindLastIndex(_messages, message => IsFrom(message, "user") && TextOf(message).Contains(TicketMarker, StringComparison.Ordinal));
+        _prompt = _start < 0 ? "" : TextOf(_messages[_start]);
+        Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => _prompt.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
+        Assignment = Assignment.In(_prompt);
     }
-
-    /// <summary>What the assignment wants every commit to mention.</summary>
-    public string Reference { get; }
 
     public string Model { get; }
 
     public Rehearsal? Rehearsal { get; }
 
-    public bool IsEstimation { get; }
+    public Assignment? Assignment { get; }
 
-    public bool IsRepair { get; }
-
-    public int Step => _messages.Skip(_assignment + 1).Count(message => IsFrom(message, "assistant"));
+    public int Step => _messages.Skip(_start + 1).Count(message => IsFrom(message, "assistant"));
 
     public bool Contains(string text) => _messages.Any(message => message.ToJsonString().Contains(text, StringComparison.Ordinal));
+
+    /// <summary>Puts what this assignment asks for into a rehearsed answer.</summary>
+    public JsonObject Complete(JsonObject answer) => JsonNode.Parse(answer.ToJsonString()
+        .Replace(Answers.Reference, RequestedReference.Match(_prompt).Groups[1].Value, StringComparison.Ordinal)
+        .Replace(Answers.Range, RequestedRange.Match(_prompt).Groups[1].Value, StringComparison.Ordinal)) as JsonObject ?? [];
 
     private static bool IsFrom(JsonObject message, string role) => message["role"]?.ToString() == role;
 
@@ -48,4 +45,7 @@ internal sealed partial class MessageRequest
 
     [GeneratedRegex("every commit: `([^`]+)`")]
     private static partial Regex RequestedReference { get; }
+
+    [GeneratedRegex("`git diff ([^`]+)`")]
+    private static partial Regex RequestedRange { get; }
 }

@@ -17,10 +17,13 @@ public class AgentCatalogue(ProcessSettings settings)
 
     public string DefaultFor(string stage) => settings.Stages[stage].Agents[0];
 
-    /// <param name="chosen">Null, or a name that has left the settings since it was chosen, leads to the stage's default.</param>
-    public AgentProfile ProfileFor(string stage, string? chosen = null)
+    public int MostAgentsFor(string stage) => settings.Stages[stage].Reviewers;
+
+    public int MaximumRoundsOf(string stage) => settings.Stages[stage].MaximumRounds;
+
+    /// <param name="name">A name <see cref="Find"/> has returned.</param>
+    public AgentProfile ProfileFor(string stage, string name)
     {
-        var name = Find(stage, chosen ?? "") ?? DefaultFor(stage);
         var agent = settings.Agents[name];
         return new AgentProfile(name, agent.Provider, agent.Model, agent.Effort, settings.Stages[stage].Tools);
     }

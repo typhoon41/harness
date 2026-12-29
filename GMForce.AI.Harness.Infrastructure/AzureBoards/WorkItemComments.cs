@@ -9,13 +9,9 @@ public class WorkItemComments(AzureBoardsClient client)
     private const string Version = "api-version=7.1-preview.4";
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
 
-    /// <summary>Comments of people, oldest first.</summary>
-    public async Task<IReadOnlyList<TicketComment>> Written(string ticketId, CancellationToken cancellationToken) =>
-        [.. (await All(ticketId, cancellationToken)).Where(comment => comment.IsFromPerson())];
-
     public async Task Add(string ticketId, string key, string markdown, CancellationToken cancellationToken)
     {
-        if ((await All(ticketId, cancellationToken)).Any(comment => comment.Carries(key)))
+        if ((await Read(ticketId, cancellationToken)).Has(key))
         {
             return;
         }
@@ -24,7 +20,7 @@ public class WorkItemComments(AzureBoardsClient client)
         _ = await client.Post($"workItems/{ticketId}/comments?{Version}", new { text }, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<TicketComment>> All(string ticketId, CancellationToken cancellationToken)
+    public async Task<CommentThread> Read(string ticketId, CancellationToken cancellationToken)
     {
         List<TicketComment> result = [];
         var next = "";
@@ -36,10 +32,12 @@ public class WorkItemComments(AzureBoardsClient client)
                 ? $"&continuationToken={Uri.EscapeDataString(token.ToString())}"
                 : null;
         }
-        return result;
+        return new CommentThread(result);
     }
 
-    private static TicketComment Read(JsonElement comment) => new(
-        comment.TryGetProperty("createdBy", out var author) && author.TryGetProperty("displayName", out var name) ? name.ToString() : "unknown",
-        comment.GetProperty("text").ToString());
+    private static TicketComment Read(JsonElement comment) =>
+        new(Creator(comment, "displayName"), Creator(comment, "uniqueName"), comment.GetProperty("text").ToString());
+
+    private static string Creator(JsonElement comment, string property) =>
+        comment.TryGetProperty("createdBy", out var creator) && creator.TryGetProperty(property, out var value) ? value.ToString() : "unknown";
 }

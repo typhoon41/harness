@@ -2,11 +2,11 @@ using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.NDDD.Contracts;
 
-namespace GMForce.AI.Harness.Services.Scheduling;
+namespace GMForce.AI.Harness.Services.Notices;
 
-/// <summary>Posts owed comments. A crash in between repeats the delivery, which the ticket source recognises by its key.</summary>
+/// <summary>Hands owed notices to their channels, oldest first.</summary>
 public class NoticeDelivery(
-    ITicketSource tickets,
+    IEnumerable<INoticeChannel> channels,
     INoticeRetrievalRepository notices,
     INoticeModificationRepository changes,
     IUnitOfWork unitOfWork)
@@ -21,12 +21,7 @@ public class NoticeDelivery(
 
     private async Task Deliver(Notice notice, CancellationToken cancellationToken)
     {
-        await tickets.Comment(notice.TicketId, notice.Key, notice.Text, cancellationToken);
-        if (notice.RemovesFlag)
-        {
-            await tickets.RemoveFlag(notice.TicketId, cancellationToken);
-        }
-
+        await channels.Single(channel => channel.Name == notice.Channel).Deliver(notice, cancellationToken);
         await changes.Remove(notice, cancellationToken);
         _ = await unitOfWork.SaveChangesAsync(cancellationToken);
     }

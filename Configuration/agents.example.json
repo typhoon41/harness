@@ -27,6 +27,12 @@
       "GoodFor": "only the hardest tickets, where opus would probably fail"
     }
   },
+  "Humans": {
+    "owner": {
+      "GitHub": "",
+      "Tracker": ""
+    }
+  },
   "Stages": {
     "Estimation": {
       "Agents": [ "sonnet" ],
@@ -37,6 +43,7 @@
     },
     "Coding": {
       "Agents": [ "sonnet", "haiku", "opus", "fable" ],
+      "Humans": [ "owner" ],
       "Tools": [
         "Read(./**)",
         "Edit(./**)",
@@ -52,6 +59,18 @@
         "Bash(dotnet *)",
         "Bash(npm *)",
         "Bash(npx *)"
+      ]
+    },
+    "Review": {
+      "Agents": [ "opus", "sonnet", "haiku" ],
+      "Humans": [ "owner" ],
+      "Reviewers": 1,
+      "MaximumRounds": 3,
+      "Tools": [
+        "Read(./**)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git show *)"
       ]
     }
   }

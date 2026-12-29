@@ -93,6 +93,14 @@ Such a token works only at another address. Set `Jira:ApiUrl` to `https://api.at
 
 A personal access token with *Work Items: read and write*.
 
+## People who answer questions
+
+Before there is a pull request, the harness asks its questions on the ticket. It recognises the people in `Humans` of
+`agents.json` by the account in `Tracker`:
+
+- **Azure Boards:** the address they sign in with, such as `you@company.com`.
+- **Jira:** their account id. Open the person's profile in Jira; the id is the last part of the address, after `/people/`.
+
 ## Upgrade from a version without Jira
 
 The start stops and names the new setting while an old one is still there.

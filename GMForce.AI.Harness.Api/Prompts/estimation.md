@@ -25,6 +25,8 @@ If nothing is missing, answer that it is ready with an empty list, and prepare t
   well at the first attempt. A failed attempt costs more than the next stronger agent would have.
 - Judge by what the repository's rules demand for this change, not by the length of the ticket. When you are unsure which
   rules apply, load the matching skill with the Skill tool, and load no others.
+- An agent hardly notices its own mistakes, so let another one review than the one that codes, if the lists allow it. Where a
+  stage may have several agents, name more than one only for a change that is risky enough to be worth it.
 
 {{agents}}
 

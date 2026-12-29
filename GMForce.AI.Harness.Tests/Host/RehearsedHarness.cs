@@ -4,6 +4,8 @@ using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Persistence;
+using GMForce.AI.Harness.Services.Humans;
+using GMForce.AI.Harness.Services.Notices;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Scheduling;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +50,7 @@ internal sealed class RehearsedHarness : IAsyncDisposable
 
     public IWorkspace Workspace { get; } = FakedWorkspace.Healthy();
 
-    public IPullRequestPublisher PullRequests { get; } = FakedPullRequests.Accepting();
+    public IPullRequests PullRequests { get; } = FakedPullRequests.Accepting();
 
     /// <summary>Has one file per stage and one with the decisions, written by the shipped logging settings.</summary>
     public string LogFolder => Path.Combine(_folder.FullName, "logs");
@@ -97,6 +99,14 @@ internal sealed class RehearsedHarness : IAsyncDisposable
     {
         Put(ticket);
         await TakeFlagged();
+        await WorkAll(Cancellation);
+        await DeliverNotices();
+    }
+
+    /// <summary>What happens after people have written something: read it, work on, tell the pages.</summary>
+    public async Task Continue()
+    {
+        await Use<AnswerIntake>(intake => intake.TakeAnswers(Cancellation));
         await WorkAll(Cancellation);
         await DeliverNotices();
     }

@@ -4,6 +4,7 @@ using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Services.Decisions;
+using GMForce.AI.Harness.Services.Notices;
 using GMForce.AI.Harness.Services.Runs.Stages;
 using Microsoft.Extensions.Logging;
 
@@ -25,7 +26,7 @@ public partial class RunPipeline(
     {
         try
         {
-            while (!run.IsFinished)
+            while (run.IsWorkable)
             {
                 await Advance(run, cancellationToken);
             }

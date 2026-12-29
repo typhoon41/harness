@@ -43,7 +43,7 @@ internal sealed class GuardrailFixture
         await harness.Handle(Tickets.Flagged);
 
         harness.Agent.Requests().Select(request => request.Answer.Name).ToArray()
-            .ShouldEqual([nameof(Estimate), nameof(Estimate), nameof(ImplementationReport)]);
+            .ShouldEqual([nameof(Estimate), nameof(Estimate), nameof(ImplementationReport), nameof(ReviewReport)]);
     }
 
     [Test]

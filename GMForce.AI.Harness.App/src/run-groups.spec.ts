@@ -16,9 +16,10 @@ describe('RunGroups', () => {
                 RunBuilder.build({ id: '1', reference: 'AB#1', status: 'Sent back' }),
                 RunBuilder.build({ id: '2', reference: 'AB#2', status: 'Failed' }),
                 RunBuilder.build({ id: '3', reference: 'AB#3', status: 'Queued', isFinished: false }),
-                RunBuilder.build({ id: '4', reference: 'AB#4', status: 'Completed' })
+                RunBuilder.build({ id: '4', reference: 'AB#4', status: 'Completed' }),
+                RunBuilder.build({ id: '5', reference: 'AB#5', status: 'Waiting for you', isFinished: false, isWaitingForHuman: true })
             ],
-            expected: { attention: ['1', '2'], active: ['3'], finished: ['4'] }
+            expected: { attention: ['1', '2', '5'], active: ['3'], finished: ['4'] }
         },
         {
             name: 'stops asking once the ticket runs again',

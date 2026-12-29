@@ -9,13 +9,14 @@ internal static class FakedAgent
     /// <summary>The provider of every agent in the example file.</summary>
     public const string Provider = "Claude";
 
-    /// <summary>Finds every ticket ready and finishes every work, until a test tells it otherwise.</summary>
+    /// <summary>Finds every ticket ready, finishes every work and accepts every change, until a test tells it otherwise.</summary>
     public static IAgentClient Willing()
     {
         var result = A.Fake<IAgentClient>();
         _ = A.CallTo(() => result.Provider).Returns(Provider);
         _ = result.Asked<Estimate>().Returns(AgentOutcomes.Ready);
         _ = result.Asked<ImplementationReport>().Returns(AgentOutcomes.Finished);
+        _ = result.Asked<ReviewReport>().Returns(ReviewReports.Accepting);
         return result;
     }
 
@@ -30,4 +31,7 @@ internal static class FakedAgent
 
     public static AgentRequest[] Implementations(this IAgentClient agent) =>
         [.. agent.Requests().Where(request => request.Answer == typeof(ImplementationReport))];
+
+    public static AgentRequest[] Reviews(this IAgentClient agent) =>
+        [.. agent.Requests().Where(request => request.Answer == typeof(ReviewReport))];
 }

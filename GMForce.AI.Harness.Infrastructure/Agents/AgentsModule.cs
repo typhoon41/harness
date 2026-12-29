@@ -19,13 +19,15 @@ public class AgentsModule : Module
     {
         ArgumentNullException.ThrowIfNull(settings);
         settings.RefuseMoved($"{HarnessSettings.Section}:Models", "Agents and Stages in agents.json");
-        _settings = settings.Read(new ProcessSettingsValidator(providers, [EstimationStage.StageName, CodingStage.StageName]));
+        _settings = settings.Read(
+            new ProcessSettingsValidator(providers, [EstimationStage.StageName], [CodingStage.StageName, ReviewStage.StageName]));
     }
 
     protected override void Load(ContainerBuilder builder)
     {
         _ = builder.RegisterInstance(_settings);
         builder.SingleSelfRegistration<AgentCatalogue>();
+        builder.SingleSelfRegistration<HumanCatalogue>();
         builder.SingleInterfaceRegistration<AgentActivity>();
         builder.DefaultInterfaceRegistration<UsageGate>();
         builder.RegisterSelfLifetimeScope<AgentClients>();

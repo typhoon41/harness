@@ -9,7 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace GMForce.AI.Harness.Services.Scheduling;
 
-/// <summary>Keeps at most the configured number of runs going. Runs interrupted by a restart are continued like queued ones.</summary>
+/// <summary>
+/// Keeps at most the configured number of runs going. Runs interrupted by a restart are continued like queued ones, and a run
+/// that waits for a person leaves its place to another.
+/// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
     Justification = "The semaphore's wait handle is never used, and a run that ends during the shutdown still signals it.")]
 public partial class RunScheduler(
@@ -25,7 +28,8 @@ public partial class RunScheduler(
     {
         await using var scope = scopes.CreateAsyncScope();
         var runs = await scope.ServiceProvider.GetRequiredService<ITicketRunRetrievalRepository>().Unfinished(shutdown);
-        foreach (var run in runs.Where(run => !_active.ContainsKey(run.Id)).Take(settings.MaximumParallelRuns - _active.Count))
+        var next = runs.Where(run => run.IsWorkable && !_active.ContainsKey(run.Id)).Take(settings.MaximumParallelRuns - _active.Count);
+        foreach (var run in next)
         {
             var active = new ActiveRun(shutdown);
             _active[run.Id] = active;

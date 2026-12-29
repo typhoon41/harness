@@ -8,7 +8,13 @@ internal static class Answers
     /// <summary>Stands for the reference the assignment asks for, which differs between trackers.</summary>
     public const string Reference = "TICKET-REFERENCE";
 
+    /// <summary>Stands for the commits the assignment wants to have reviewed.</summary>
+    public const string Range = "COMMIT-RANGE";
+
     private const string AnswerTool = "StructuredOutput";
+
+    // An agent of the settings that is not the first one for the work, so the harness has to follow the choice.
+    private const string ChosenAgent = "quick";
 
     public static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
 
@@ -22,34 +28,56 @@ internal static class Answers
     public static JsonObject Commit(string title, bool isReferenced) =>
         Command($"git add -A && git commit -m '{title}'{(isReferenced ? $" -m '{Reference}'" : "")}");
 
-    public static JsonObject Implemented(string name) => Tool(AnswerTool, new JsonObject
+    public static JsonObject Implemented(string name) =>
+        Report(true, $"Added {name}.", $"feat: add the {name} greeting", $"Adds the {name} greeting.", "");
+
+    public static JsonObject GivenUp(string humanReason) => Report(false, "Nothing was changed.", "", "", humanReason);
+
+    /// <param name="finding">What has to change, or null when the change is accepted.</param>
+    /// <param name="humanReason">What a person has to decide. Empty when nobody is needed.</param>
+    public static JsonObject Reviewed(string? finding = null, string humanReason = "") => Tool(AnswerTool, new JsonObject
     {
-        ["completed"] = true,
-        ["summary"] = $"Added {name}.",
-        ["pullRequestTitle"] = $"feat: add the {name} greeting",
-        ["pullRequestDescription"] = $"Adds the {name} greeting.",
-        ["missing"] = new JsonArray()
+        ["summary"] = "Rehearsed review.",
+        ["findings"] = finding is null ? [] : new JsonArray(new JsonObject
+        {
+            ["place"] = "",
+            ["what"] = finding,
+            ["why"] = "Nobody would hear it.",
+            ["suggestion"] = "Add a loud one.",
+            ["blocking"] = true
+        }),
+        ["humanReason"] = humanReason,
+        ["choices"] = new JsonArray()
     });
 
-    /// <param name="coder">The agent the played estimator wants for the work.</param>
-    public static JsonObject Estimate(string? question, string coder)
+    /// <param name="question">What the ticket leaves open, or null when it is ready.</param>
+    public static JsonObject Estimate(string? question = null) => Tool(AnswerTool, new JsonObject
     {
-        var missing = new JsonArray();
-        if (question is not null)
+        ["ready"] = question is null,
+        ["summary"] = "Rehearsed verdict.",
+        ["missing"] = question is null ? [] : new JsonArray(new JsonObject
         {
-            missing.Add(new JsonObject { ["what"] = question, ["why"] = "Somebody would guess.", ["suggestion"] = "Blue." });
-        }
-        return Tool(AnswerTool, new JsonObject
+            ["what"] = question,
+            ["why"] = "Somebody would guess.",
+            ["suggestion"] = "Blue."
+        }),
+        ["complexity"] = 1,
+        ["complexityReason"] = "It is one new file.",
+        ["likelyPaths"] = new JsonArray("."),
+        ["choices"] = new JsonArray(new JsonObject { ["stage"] = "Coding", ["agent"] = ChosenAgent, ["reason"] = "One file needs no more." })
+    });
+
+    private static JsonObject Report(bool isCompleted, string summary, string title, string description, string humanReason) =>
+        Tool(AnswerTool, new JsonObject
         {
-            ["ready"] = question is null,
-            ["summary"] = "Rehearsed verdict.",
-            ["missing"] = missing,
-            ["complexity"] = 1,
-            ["complexityReason"] = "It is one new file.",
-            ["likelyPaths"] = new JsonArray("."),
-            ["choices"] = new JsonArray(new JsonObject { ["stage"] = "Coding", ["agent"] = coder, ["reason"] = "One file needs no more." })
+            ["completed"] = isCompleted,
+            ["summary"] = summary,
+            ["pullRequestTitle"] = title,
+            ["pullRequestDescription"] = description,
+            ["missing"] = new JsonArray(),
+            ["humanReason"] = humanReason,
+            ["choices"] = new JsonArray()
         });
-    }
 
     private static JsonObject Tool(string name, JsonObject input) => new() { ["type"] = "tool_use", ["name"] = name, ["input"] = input };
 }

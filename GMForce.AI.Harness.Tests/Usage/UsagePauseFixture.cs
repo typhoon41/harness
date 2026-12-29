@@ -58,7 +58,7 @@ internal sealed class UsagePauseFixture
         var requestsDuringPause = restarted.Agent.Requests().Length;
         await Pass(restarted, work);
 
-        (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 2));
+        (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 3));
     }
 
     /// <summary>The allowance runs out during the estimation and the harness is shut down before the reset.</summary>

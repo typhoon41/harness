@@ -5,13 +5,18 @@ using GMForce.NDDD.Concepts;
 namespace GMForce.AI.Harness.Domain.Models;
 
 /// <summary>One attempt at one ticket, from the first stage to the last.</summary>
-public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
+public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
 {
     private readonly List<Notice> _owed = [];
 
     public TicketRunState State { get; private set; } = state;
 
     public bool IsFinished => State.Condition.IsFinished;
+
+    /// <summary>False when the run is over, or when only a person can move it.</summary>
+    public bool IsWorkable => !IsFinished && !State.Condition.IsWaitingForHuman;
+
+    public bool IsPublished => State.PublishedCommit is not null;
 
     public decimal Cost => State.EarlierCost + State.SessionCost;
 
@@ -22,43 +27,22 @@ public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
 
     public void Enter(string stage) => Change(State with { Stage = stage });
 
-    /// <summary>Forgets what was found out about an earlier text of the ticket.</summary>
-    public void StartOver() => Change(State with
+    /// <summary>Goes back to the first stage, because the ticket is not the one that was estimated.</summary>
+    public void Restart(string firstStage) => Change(State with { Stage = firstStage, Round = State.Round + 1 });
+
+    public void Ask(Question question) => Change(State with { Condition = new WaitingForHuman(), Question = question });
+
+    /// <summary>Ends the waiting. The run goes on with the stage as soon as there is a free slot.</summary>
+    /// <param name="feedback">What the person wants changed or considered.</param>
+    public void Settle(PersonAnswer answer, string stage, string feedback)
     {
-        Fingerprint = null,
-        Complexity = null,
-        LikelyPaths = [],
-        Choices = [],
-        SessionId = null,
-        RepairRounds = 0,
-        Problems = null,
-        EarlierCost = Cost,
-        SessionCost = 0
-    });
+        Rework(stage, feedback);
+        StopWaiting();
+        Change(State with { Reviews = State.Reviews.WithAnswer(answer) });
+    }
 
-    /// <param name="choices">Who really does the later stages, which can differ from what the estimate proposed.</param>
-    public void Accept(string fingerprint, Estimate estimate, IReadOnlyList<AgentChoice> choices) => Change(State with
-    {
-        Fingerprint = fingerprint,
-        Complexity = estimate.Complexity,
-        LikelyPaths = estimate.LikelyPaths,
-        Choices = choices,
-        EarlierCost = Cost,
-        SessionCost = 0
-    });
-
-    public void Work(Guid sessionId) => Change(State with { SessionId = sessionId });
-
-    public void Spend(decimal sessionCost) => Change(State with { SessionCost = sessionCost });
-
-    public bool CanRepair(int maximumRounds) => State.RepairRounds < maximumRounds;
-
-    public void Repair(string problems) => Change(State with { RepairRounds = State.RepairRounds + 1, Problems = problems });
-
-    public void Propose(PullRequestDraft pullRequest, string checkedCommit) =>
-        Change(State with { PullRequest = pullRequest, CheckedCommit = checkedCommit });
-
-    public void Publish(Uri pullRequestUrl) => Change(State with { PullRequestUrl = pullRequestUrl });
+    /// <summary>Lets the stage that asked look at the ticket again, because the question may no longer matter.</summary>
+    public void StopWaiting() => Change(State with { Condition = new Queued(), Question = null });
 
     public void SendBack(string summary, IReadOnlyList<MissingDetail> missing, DateTimeOffset now) =>
         Finish(State with { Condition = new SentBack(), Reason = summary, Missing = missing }, now);
@@ -81,6 +65,8 @@ public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
         {
             Stage = State.CheckedCommit is null ? firstStage : State.Stage,
             Condition = new Queued(),
+            Round = State.Round + 1,
+            RepairRounds = 0,
             Reason = null,
             FinishedAt = null
         };
@@ -96,7 +82,7 @@ public class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
         return result;
     }
 
-    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now });
+    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now, Question = null });
 
     private void Change(TicketRunState next)
     {

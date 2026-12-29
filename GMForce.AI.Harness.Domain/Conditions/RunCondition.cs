@@ -8,6 +8,9 @@ public abstract record RunCondition
     /// <summary>True when somebody may still want to look at the files the agent left.</summary>
     public virtual bool KeepsWorktree => !IsFinished;
 
+    /// <summary>True while nothing can happen before a person answers. The run then takes no working slot.</summary>
+    public virtual bool IsWaitingForHuman => false;
+
     public virtual bool CanRetry => false;
 
     /// <summary>True when the ticket gets a new run once it is flagged again.</summary>

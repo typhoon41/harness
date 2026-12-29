@@ -17,9 +17,12 @@ internal static class AgentOutcomes
 
     public static AgentOutcome Finished => Report("feat: add a button");
 
-    public static AgentOutcome Blocked => new AgentAnswer(new ImplementationReport(false, "Stopped.", "", "", [Gap]), 1m);
+    /// <summary>The change is finished, but the agent wants a person to look at it.</summary>
+    public static AgentOutcome Concerned => Implemented("feat: add a button", "It deletes stored data.");
 
-    public static AgentOutcome GivenUp => new AgentAnswer(new ImplementationReport(false, "Too hard.", "", "", []), 1m);
+    public static AgentOutcome Blocked => new AgentAnswer(new ImplementationReport(false, "Stopped.", "", "", [Gap], "", []), 1m);
+
+    public static AgentOutcome GivenUp => new AgentAnswer(new ImplementationReport(false, "Too hard.", "", "", [], "", []), 1m);
 
     public static AgentOutcome Broken => new AgentFailure("The agent ended without an answer.");
 
@@ -27,10 +30,15 @@ internal static class AgentOutcomes
     public static AgentOutcome Choosing(params IReadOnlyList<AgentChoice> choices) =>
         new AgentAnswer(new Estimate(true, "Clear.", [], 2, "One button.", ["src/button.ts"], choices), 0.1m);
 
-    public static AgentOutcome Report(string title) =>
-        new AgentAnswer(new ImplementationReport(true, "Done.", title, "Adds a button.", []), 1m);
+    public static AgentOutcome Report(string title) => Implemented(title, "");
+
+    /// <summary>Finishes the change and proposes these agents for what follows.</summary>
+    public static AgentOutcome FinishedChoosing(params IReadOnlyList<AgentChoice> choices) => Implemented("feat: add a button", "", choices);
 
     public static AgentOutcome Spent(DateTimeOffset? resetsAt) => new UsageSpent(resetsAt);
+
+    private static AgentAnswer Implemented(string title, string humanReason, params IReadOnlyList<AgentChoice> choices) =>
+        new(new ImplementationReport(true, "Done.", title, "Adds a button.", [], humanReason, choices), 1m);
 
     private static AgentAnswer Estimated(bool ready, string summary, params IReadOnlyList<MissingDetail> missing) =>
         new(new Estimate(ready, summary, missing, 2, "One button.", ["src/button.ts"],

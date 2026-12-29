@@ -7,10 +7,14 @@ internal static class SettingsValues
 {
     public const string Secret = "a-secret-value";
 
+    /// <summary>The account of the only person in the example file, on the pull requests and on the tickets.</summary>
+    public const string Owner = "the-owner";
+
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Settings");
 
     public static IConfiguration Example(params IEnumerable<KeyValuePair<string, string?>> changes) =>
-        Shipped().AddJsonFile(Path.Combine(Folder, "agents.example.json")).AddInMemoryCollection(Project).AddInMemoryCollection(changes).Build();
+        Shipped().AddJsonFile(Path.Combine(Folder, "agents.example.json"))
+            .AddInMemoryCollection(Project).AddInMemoryCollection(People).AddInMemoryCollection(changes).Build();
 
     public static IConfiguration Unfilled(string source) => Shipped()
         .AddJsonFile(Path.Combine(Folder, "agents.example.json"))
@@ -41,6 +45,12 @@ internal static class SettingsValues
         ["Harness:GitHub:Token"] = Secret,
         ["Harness:Claude:OAuthToken"] = Secret,
         ["Harness:Repository:Url"] = "https://git.example/owner/project"
+    };
+
+    private static Dictionary<string, string?> People => new()
+    {
+        ["Humans:owner:GitHub"] = Owner,
+        ["Humans:owner:Tracker"] = Owner
     };
 
     private static IConfigurationBuilder Shipped() => new ConfigurationBuilder()

@@ -3,6 +3,7 @@ using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Services.Decisions;
+using GMForce.AI.Harness.Services.Notices;
 using GMForce.AI.Harness.Services.Runs.Outcomes;
 using GMForce.AI.Harness.Services.Usage;
 
@@ -27,30 +28,38 @@ public class EstimationStage(
         run.StartOver();
         await journal.Save(run, cancellationToken);
 
-        var worktree = await FreshWorktree(run, cancellationToken);
+        var worktree = await ReadyWorktree(run, cancellationToken);
         var estimator = selection.For(run);
-        var answer = await agent.Ask(Question(ticket, worktree, estimator), cancellationToken);
+        var answer = await agent.Ask(Question(run, ticket, worktree, estimator), cancellationToken);
         run.Spend(answer.SessionCost);
         return Judge(run, ticket, estimator.Name, (Estimate)answer.Content);
     }
 
-    private async Task<Worktree> FreshWorktree(TicketRun run, CancellationToken cancellationToken)
+    /// <summary>Unpublished work on an earlier text is thrown away. Published work stays, because its pull request is open.</summary>
+    private async Task<Worktree> ReadyWorktree(TicketRun run, CancellationToken cancellationToken)
     {
-        if (await workspace.IsPublished(run.State.Branch, cancellationToken))
+        if (!run.IsPublished)
         {
-            throw new RunFailedException(
-                $"The branch '{run.State.Branch}' already exists in the remote repository. Merge or delete it, then retry.");
+            await RefuseForeignBranch(run.State.Branch, cancellationToken);
+            await workspace.Remove(run.Id, run.State.Branch, cancellationToken);
         }
 
-        await workspace.Remove(run.Id, run.State.Branch, cancellationToken);
         return await workspace.Prepare(run.Id, run.State.Branch, cancellationToken);
     }
 
-    private AgentRequest Question(Ticket ticket, Worktree worktree, AgentProfile estimator) =>
-        new(worktree.RunId, worktree.Folder, AgentSession.Create(), estimator, templates.Render("estimation", new Dictionary<string, string>
+    private async Task RefuseForeignBranch(string branch, CancellationToken cancellationToken)
+    {
+        if (await workspace.IsPublished(branch, cancellationToken))
+        {
+            throw new RunFailedException($"The branch '{branch}' already exists in the remote repository. Merge or delete it, then retry.");
+        }
+    }
+
+    private AgentRequest Question(TicketRun run, Ticket ticket, Worktree worktree, AgentProfile estimator) =>
+        new(run.Id, worktree.Folder, AgentSession.Create(), estimator, templates.Render("estimation", new Dictionary<string, string>
         {
             ["ticket"] = ticket.Text(),
-            ["agents"] = selection.Offer(StageName)
+            ["agents"] = selection.Offer(run)
         }), typeof(Estimate));
 
     private StageOutcome Judge(TicketRun run, Ticket ticket, string estimator, Estimate estimate)

@@ -14,7 +14,7 @@ public partial class GitWorkspace(
 {
     public async Task<Worktree> Prepare(Guid runId, string branch, CancellationToken cancellationToken)
     {
-        var worktree = new Worktree(runId, agent.WorktreeFolder(runId), branch);
+        var worktree = new Worktree(runId, agent.WorktreeFolder(runId), branch, agent.BaseBranch);
         if (!Directory.Exists(worktree.Folder))
         {
             await mirror.Refresh(cancellationToken);

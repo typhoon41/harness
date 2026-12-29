@@ -1,12 +1,15 @@
 # Harness
 
 Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready
-and choose the cheapest agent that suits, implements them in parallel, and opens pull requests. It runs in one Linux
-container, with a second one for its logs, in Docker Desktop and on a server alike.
+and choose the cheapest agents that suit, implements them in parallel, opens pull requests, and has other agents review them.
+You are asked only when the agents should not decide alone. It runs in one Linux container, with a second one for its logs, in
+Docker Desktop and on a server alike.
 
 ```
-flagged ticket -> estimation: ready? how complex? which agent? -> the chosen agent implements and commits
-               -> checks and your verification commands -> push -> pull request -> comment on the ticket
+flagged ticket -> estimation: ready? how complex? which agents?
+               -> coding -> checks and your verification commands -> pull request -> review -> you merge it
+                    ^                                                                  |
+                    +------------------- findings, or your answer ---------------------+
 ```
 
 A ticket that is not ready loses its flag and gets one comment with every missing detail. Flag it again once it is
@@ -18,9 +21,36 @@ answered.
 - It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
   uncommitted files, or one of your verification commands. The agent gets a limited number of rounds to repair it.
 - It never works on text nobody checked: an edited ticket is estimated again.
-- It never merges. A person reviews every pull request.
+- It never merges. You do, after the agents have reviewed the pull request.
+- It never rewrites a commit that people could already see. Rework adds commits to the pull request.
 
 When the Claude allowance is spent, all runs wait for the reset and then continue their sessions, also after a restart.
+
+## When you are asked
+
+Findings go back to the coding agent without a comment, so they send you no mail. You read them in the pull request's
+description, with the name of each reviewer and the coding agent's reply, and in the log. Comments are written only when you
+are asked something and when the pull request is ready to merge.
+
+You are asked when any coding or reviewing agent wants a person to decide, when the work is given up, and when the agents do
+not agree within `MaximumRounds`. The run then waits, and other tickets take its place. The question is a comment on the pull
+request with every reviewer's findings. If there is no pull request yet, it is a comment on the ticket.
+
+**Start your answer with one of these words.** Every question repeats them at its end.
+
+| Answer | What happens |
+|---|---|
+| `/approve` | The run goes on as if the agents had agreed. If the work was given up, the coding agent continues it |
+| `/request-changes` and what must change | The coding agent gets everything you wrote since the question, comments on lines included. Afterwards the agents review again and can finish without you |
+
+- An answer without one of the words changes nothing, and the status page says that it was not understood.
+- Only answers of the people in `Humans` count, and only those written after the question.
+- GitHub does not let you use its *Approve* and *Request changes* buttons on pull requests of your own account, so write a
+  comment. Other people in `Humans` can use the buttons.
+- Removing the flag from the ticket ends the run.
+
+**GitHub sends no mail about what your own account does,** and the harness uses your account. In your
+[notification settings](https://github.com/settings/notifications), turn on *Include your own updates*.
 
 ## Start on your machine
 
@@ -30,7 +60,7 @@ the token. The harness itself never uses your local Claude.
 1. In `Configuration`, copy `harness.example.json` to `harness.json` and `agents.example.json` to `agents.json` (git ignores
    both). In `harness.json`, set `Tickets:Source` to `AzureBoards` or `Jira`, fill in that tracker's section and
    `Repository:Url`, and add the commands that prove a change in your repository to `SetupCommands` and
-   `VerificationCommands`.
+   `VerificationCommands`. In `agents.json`, fill in your two accounts under `Humans`.
 2. Create the three tokens below.
 3. Run `aspire run`. The dashboard asks for the tokens and can keep them in .NET user secrets, outside the repository.
 4. Open <http://localhost:8080> and label a ticket with `Agent-Ready`.
@@ -79,9 +109,17 @@ this file and `MaximumParallelRuns`, then restart. The harness itself knows no m
 | `Marketplaces`, `Plugins` | The plugins every agent gets in every stage. A missing one stops the start. An agent loads their rules when it needs them |
 | `Agents:<name>` | `Provider` (`Claude`), `Model`, `Effort`, and `GoodFor`: which tickets are worth its price. An agent is chosen by this text |
 | `Stages:Estimation` | Reads the ticket, rates it from 1 to 10 and chooses an agent for each later stage |
-| `Stages:Coding` | Implements the ticket |
+| `Stages:Coding` | Implements the ticket, and solves what a review or a person wants changed |
+| `Stages:Review` | Reads the change and judges it by the same rules. A later round looks only at what is new |
 | `Agents` of a stage | Who may do it. Nobody else is ever taken. The first one works when the choice is missing or invalid |
 | `Tools` of a stage | What an agent may use besides commands that only read and the plugins' rules. Anything else is refused |
+| `Humans:<name>` | Somebody who can be asked: `GitHub` is their user name there. `Tracker` is their sign-in address in Azure Boards, or their [account id in Jira](docs/ticket-sources.md#people-who-answer-questions) |
+| `Humans` of a stage | Who is asked in it. The answer of any one of them is enough |
+| `Reviewers` | How many agents review side by side at most. Each one more costs a whole review. Default 1 |
+| `MaximumRounds` | After this many rounds without an agreement you are asked. Default 3 |
+
+An agent can correct the choice for the next step once it knows the change: the coding agent names a better reviewer, and a
+reviewer a stronger coding agent.
 
 ### Upgrade from a version without `agents.json`
 
@@ -93,8 +131,10 @@ The start stops and names the new place while an old setting is still in `harnes
 | `Claude:Marketplaces`, `Claude:RequiredPlugins` | `Marketplaces`, `Plugins` |
 | `Claude:ReadinessTools`, `Claude:ImplementationTools` | `Stages:Estimation:Tools`, `Stages:Coding:Tools` |
 
-Your own version of `readiness.md` in `Templates:ReplacementFolder` is now `estimation.md` and needs the placeholder
-`{{agents}}`.
+- Fill in `Humans`, and copy `Stages:Review` from the example. The start names whatever is missing.
+- Let running tickets finish first. Finished runs stay on the status page.
+- Your own versions of prompts in `Templates:ReplacementFolder`: `readiness.md` is now `estimation.md` and needs the placeholder
+  `{{agents}}`, `implementation.md` needs `{{agents}}` as well, and `repair.md` needs `{{history}}`.
 
 ## Database
 
@@ -133,7 +173,7 @@ dashboard, or `LOGS_PASSWORD` in `.env`. Choose `Live` to follow the work as it 
 | Search | Finds |
 |---|---|
 | `Log:=Decisions Reference:="AB#7"` | Why one ticket went the way it did: who decided what, instead of what, and the reason |
-| `Log:=Coding Reference:="AB#7"` | One stage of one ticket |
+| `Log:=Review Reference:="AB#7"` | One stage of one ticket. For the review, that is every finding in full |
 | `Reference:="AB#7"` | Everything about one ticket |
 | `RunId:="<id>" Kind:*` | One run's Claude sessions |
 | `Kind:=ToolCall` | What Claude started. Others: `Prompt`, `Text`, `Thinking`, `ToolResult`, `ToolError`, `result` |
@@ -208,7 +248,7 @@ The findings are on GitHub under Security, in SonarQube Cloud, and in the summar
 
 Azure Boards and Jira Cloud are [a setting](docs/ticket-sources.md). For another ticket system, implement `ITicketSource`
 in an Autofac module of its own, name the system in an `ITrackerConnection`, and hand that to `TicketsModule` in
-`HarnessHost`. For another code host, implement `IPullRequestPublisher` and use its module there instead of `GitHubModule`.
+`HarnessHost`. For another code host, implement `IPullRequests` and use its module there instead of `GitHubModule`.
 
 Projects with other build tools need them in the image: start your own Dockerfile with `FROM` this image.
 
@@ -217,6 +257,9 @@ Projects with other build tools need them in the image: start your own Dockerfil
 - Trackers usually send no mail about changes made with your own account. Use a separate account for the token if you
   want to be notified about returned tickets. The status page shows them as well.
 - A failed run keeps its worktree until you retry it on the status page.
+- Do not push to a branch of the harness while its run is unfinished. The harness never overwrites your commits, so its next push
+  would fail. Say what you want changed instead.
+- The harness owns the description of its pull requests and replaces it after every round. Write your notes into a comment.
 
 ## License
 
