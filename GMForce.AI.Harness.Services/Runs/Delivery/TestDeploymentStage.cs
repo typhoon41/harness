@@ -14,6 +14,10 @@ namespace GMForce.AI.Harness.Services.Runs.Delivery;
 public class TestDeploymentStage(ICommitChecks checks, Patience patience, HumanGate gate, TestDeploymentSettings settings) : OutsideStage(patience)
 {
     public const string StageName = "TestDeployment";
+
+    // Every commit costs two requests, so older ones are looked at only before a person is asked.
+    private const int NewestCommits = 10;
+
     private readonly Patience _patience = patience;
 
     public override string Name => StageName;
@@ -22,24 +26,42 @@ public class TestDeploymentStage(ICommitChecks checks, Patience patience, HumanG
     {
         ArgumentNullException.ThrowIfNull(run);
         var merge = run.MergeCommit ?? throw new InvalidOperationException($"Run {run.Id} waits for a deployment without a merged change.");
-        CommitCheck? newest = null;
-        foreach (var commit in await Candidates(merge, cancellationToken))
-        {
-            var check = (await checks.ReportedFor(commit, cancellationToken)).FirstOrDefault(check => check.Name == settings.DeployedCheck);
-            if (check is { HasSucceeded: true })
-            {
-                return new Advance(new Decision(Decision.Harness, "the change is on the test environment", $"{check.Name} succeeded for commit {commit}."));
-            }
-
-            newest ??= check;
-        }
-
-        return newest is { HasFailed: true }
-            ? gate.Ask(run, Decision.Harness, $"The deployment to the test environment failed: {newest.Name} {newest.Address}\n\n{newest.Summary}", Name)
-            : _patience.WaitFor(run, $"{settings.DeployedCheck} on commit {merge} or a later one");
+        var later = await checks.CommitsAfter(merge, cancellationToken);
+        var deployments = await Reported([.. later.Take(NewestCommits), merge], cancellationToken);
+        var outcome = Judge(run, merge, deployments);
+        return outcome is AskHuman
+            ? Judge(run, merge, [.. deployments, .. await Reported(later.Skip(NewestCommits), cancellationToken)])
+            : outcome;
     }
 
-    /// <summary>Every commit whose deployment contains the change, newest first.</summary>
-    private async Task<IReadOnlyList<string>> Candidates(string merge, CancellationToken cancellationToken) =>
-        [.. await checks.CommitsAfter(merge, cancellationToken), merge];
+    /// <summary>Stops at the first success, because any of these commits contains the change.</summary>
+    private async Task<IReadOnlyList<ReportedDeployment>> Reported(IEnumerable<string> commits, CancellationToken cancellationToken)
+    {
+        List<ReportedDeployment> result = [];
+        foreach (var commit in commits)
+        {
+            var reported = await checks.ReportedFor(commit, cancellationToken);
+            result.AddRange(reported.Where(check => check.Name == settings.DeployedCheck).Take(1).Select(check => new ReportedDeployment(commit, check)));
+            if (result is [.., { Check.HasSucceeded: true }])
+            {
+                break;
+            }
+        }
+
+        return result;
+    }
+
+    /// <param name="deployments">The newest one first.</param>
+    private StageOutcome Judge(TicketRun run, string merge, IReadOnlyList<ReportedDeployment> deployments)
+    {
+        if (deployments.FirstOrDefault(deployment => deployment.Check.HasSucceeded) is { } success)
+        {
+            return new Advance(new Decision(Decision.Harness, "the change is on the test environment",
+                $"{success.Check.Name} succeeded for commit {success.Commit}."));
+        }
+
+        return deployments is [{ Check: { HasFailed: true } failed }, ..]
+            ? gate.Ask(run, Decision.Harness, $"The deployment to the test environment failed: {failed.Name} {failed.Address}\n\n{failed.Summary}", Name)
+            : _patience.WaitFor(run, $"{settings.DeployedCheck} on commit {merge} or a later one");
+    }
 }

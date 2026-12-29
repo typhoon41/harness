@@ -66,7 +66,8 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **A merge without a person needs at least one required check,** or the start stops. A review alone does not prove that the change
   builds.
 - **The harness never deploys.** Your build server does that already, so the harness needs no access to it. It reads the named
-  check on the merge commit or a later one, because a build server may skip commits.
+  check on the merge commit or a later one, because a build server may skip commits. A look costs two requests per commit, so it
+  covers the ten newest ones, and all of them before a person is asked.
 - **A failed deployment is a question and no rework.** More often the environment is to blame than the change.
 - **Every look waits for the next `PollInterval`.** The container is reachable only from its own machine, so GitHub cannot call it.
   A run that waits keeps its slot, because it goes on without anybody.

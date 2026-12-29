@@ -38,16 +38,15 @@ internal sealed class GitHubCommitChecksFixture
 
     /// <remarks>GitHub lists the oldest commit first.</remarks>
     [Test]
-    public async Task ReadOnlyNewestCommits()
+    public async Task ReadNewestCommitFirst()
     {
         using var github = new FakedGitHub();
         github.PutOne($"compare/{PullRequestStatuses.MergeCommit}...main",
-            new { commits = Enumerable.Range(1, 12).Select(number => new { sha = $"commit {number}" }).ToArray() });
+            new { commits = Enumerable.Range(1, 3).Select(number => new { sha = $"commit {number}" }).ToArray() });
 
         var commits = await github.Checks().CommitsAfter(PullRequestStatuses.MergeCommit, Cancellation);
 
-        string.Join(", ", commits).ShouldEqual(
-            "commit 12, commit 11, commit 10, commit 9, commit 8, commit 7, commit 6, commit 5, commit 4, commit 3");
+        string.Join(", ", commits).ShouldEqual("commit 3, commit 2, commit 1");
     }
 
     private static object Run(string name, string status, string? conclusion) =>
