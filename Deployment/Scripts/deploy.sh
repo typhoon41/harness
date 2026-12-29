@@ -15,10 +15,12 @@ for token in "$CLAUDE_OAUTH_TOKEN" "$TICKETS_TOKEN" "$GITHUB_TOKEN" "$LOGS_PASSW
     fi
 done
 
-if [[ ! -f "$folder/Configuration/harness.json" ]]; then
-    echo "Put the settings into $folder/Configuration/harness.json first." >&2
-    exit 1
-fi
+for file in harness.json agents.json; do
+    if [[ ! -f "$folder/Configuration/$file" ]]; then
+        echo "Put the settings into $folder/Configuration/$file first." >&2
+        exit 1
+    fi
+done
 
 cd "$folder"
 # Files with secrets are readable only by the user who deploys.

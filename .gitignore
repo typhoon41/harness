@@ -10,6 +10,7 @@ TestResults/
 .env
 .env.*
 !.env.example
+Configuration/agents.json
 Configuration/harness.json
 data/
 logs/

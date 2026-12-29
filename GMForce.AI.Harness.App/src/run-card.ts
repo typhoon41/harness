@@ -32,7 +32,7 @@ export class RunCard {
     private readonly describe = (card: HTMLElement, run: Run): void => {
         PageElements.show(PageElements.find(card, '.run-status'), run.status);
         PageElements.show(PageElements.find(card, '.run-facts'), RunCard.facts(run));
-        PageElements.show(PageElements.find(card, '.run-detail'), run.reason ?? run.activity);
+        PageElements.show(PageElements.find(card, '.run-detail'), [run.reason, run.activity].filter(Boolean).join(' '));
         const missing = PageElements.find<HTMLElement>(card, '.missing-list');
         missing.hidden = run.missing.length === 0;
         missing.replaceChildren(...run.missing.map(RunCard.missingItem));

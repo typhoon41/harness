@@ -24,11 +24,14 @@ public class JiraTicketSource(JiraClient client, IssueComments comments, JiraSet
 
     public async Task<Ticket?> Find(string ticketId, CancellationToken cancellationToken) =>
         await Read(ticketId, cancellationToken) is { } issue
-            ? issue.ToTicket(await comments.Written(ticketId, cancellationToken))
+            ? issue.ToTicket(await comments.Read(ticketId, cancellationToken))
             : null;
 
     public Task Comment(string ticketId, string key, string markdown, CancellationToken cancellationToken) =>
         comments.Add(ticketId, key, markdown, cancellationToken);
+
+    public async Task<IReadOnlyList<Remark>> RemarksAfter(string ticketId, string key, CancellationToken cancellationToken) =>
+        (await comments.Read(ticketId, cancellationToken)).RemarksAfter(key);
 
     public async Task RemoveFlag(string ticketId, CancellationToken cancellationToken)
     {

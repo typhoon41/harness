@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Tickets;
 
@@ -15,16 +14,16 @@ public class Issue(JsonElement content, JiraSettings settings, TicketSettings ti
 
     public bool IsFlagged() => ReadyLabels().Count > 0 && !settings.IgnoredStates.Contains(TextOf("status"), StringComparer.OrdinalIgnoreCase);
 
-    public Ticket ToTicket(IReadOnlyList<TicketComment> comments) => new(Identity(), IsFlagged(),
+    public Ticket ToTicket(CommentThread comments) => new(Identity(), IsFlagged(),
     [
         .. settings.TextFields.Select(field => new TicketSection(NameOf(field), LongTextOf(field))).Where(section => section.Text.Length > 0),
-        .. comments.Select(comment => comment.ToSection())
+        .. comments.Sections()
     ]);
 
     private TicketIdentity Identity() => new(Key, settings.ReferencePattern.Replace("{id}", Key, StringComparison.Ordinal), TextOf("summary"),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/browse/{Key}"))
     {
-        Tracker = Tracker.Jira
+        Tracker = JiraConnection.TrackerName
     };
 
     private string[] Labels() => Member("fields", "labels") is { ValueKind: JsonValueKind.Array } labels

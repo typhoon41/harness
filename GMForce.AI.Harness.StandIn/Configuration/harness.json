@@ -3,17 +3,7 @@
     "PollInterval": "00:00:03",
     "Claude": {
       "ApiUrl": "http://stand-in:8080",
-      "RunTimeout": "00:03:00",
-      "Marketplaces": [ "typhoon41/toolkit" ],
-      "RequiredPlugins": [ "conventions@toolkit" ],
-      "ReadinessTools": [ "Read(./**)", "Bash(git log *)" ],
-      "ImplementationTools": [
-        "Read(./**)",
-        "Edit(./**)",
-        "Skill",
-        "Bash(git add *)",
-        "Bash(git commit *)"
-      ]
+      "RunTimeout": "00:03:00"
     },
     "UsagePause": { "FirstRetry": "00:00:10", "LongestRetry": "00:00:30" },
     "AzureBoards": {

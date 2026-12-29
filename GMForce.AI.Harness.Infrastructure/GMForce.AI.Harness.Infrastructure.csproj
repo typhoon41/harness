@@ -8,6 +8,7 @@
 		<PackageReference Include="Markdig" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
 		<PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+		<PackageReference Include="Serilog.Sinks.Map" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\GMForce.AI.Harness.Domain\GMForce.AI.Harness.Domain.csproj" />

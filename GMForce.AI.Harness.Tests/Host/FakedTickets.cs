@@ -15,6 +15,7 @@ internal static class FakedTickets
             .ReturnsLazily((string ticketId, CancellationToken _) => board.GetValueOrDefault(ticketId));
         _ = A.CallTo(() => result.RemoveFlag(A<string>._, A<CancellationToken>._))
             .Invokes((string ticketId, CancellationToken _) => board[ticketId] = board[ticketId] with { IsFlagged = false });
+        result.Answer();
         return result;
     }
 
@@ -22,11 +23,8 @@ internal static class FakedTickets
         _ = A.CallTo(() => tickets.RemoveFlag(A<string>._, A<CancellationToken>._))
             .ThrowsAsync(new HttpRequestException("The board is unreachable.")).Once();
 
-    /// <summary>The posted comments. Like the real board it keeps one per key, the latest.</summary>
-    public static string[] Comments(this ITicketSource tickets) =>
-    [
-        .. tickets.CallsTo(nameof(ITicketSource.Comment))
-            .GroupBy(call => (call.Arguments[0], call.Arguments[1]))
-            .Select(calls => $"{calls.Last().Arguments[2]}")
-    ];
+    /// <summary>Somebody answers the question on the ticket.</summary>
+    public static void Answer(this ITicketSource tickets, params IReadOnlyList<Remark> remarks) =>
+        _ = A.CallTo(() => tickets.RemarksAfter(A<string>._, A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((string _, string key, CancellationToken _) => tickets.HasComment(key) ? remarks : []);
 }

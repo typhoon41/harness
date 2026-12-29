@@ -3,7 +3,7 @@ using GMForce.AI.Harness.StandIn.Scenario;
 
 namespace GMForce.AI.Harness.StandIn.Boards;
 
-internal sealed class Board(IConfiguration configuration)
+internal sealed class Board(IConfiguration configuration, TimeProvider clock)
 {
     public const string JiraProject = "PLAY";
     private const string Jira = "Jira";
@@ -24,7 +24,11 @@ internal sealed class Board(IConfiguration configuration)
 
     public PlayedWorkItem? Find(int id) => _items.GetValueOrDefault(id);
 
-    public void Comment(int id, string text) => Change(id, item => item with { Comments = [.. item.Comments, text] });
+    public void Comment(int id, string text)
+    {
+        var comment = new PlayedComment(clock.GetUtcNow(), text);
+        Change(id, item => item with { Comments = [.. item.Comments, comment] });
+    }
 
     public bool TryTag(int id, int revision, string tags)
     {

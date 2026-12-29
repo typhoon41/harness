@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using System.Text.Json;
-using GMForce.AI.Harness.Domain.Enumerations;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Tickets;
 
@@ -23,17 +22,17 @@ public class WorkItem(JsonElement content, AzureBoardsSettings settings, TicketS
 
     public string TagsWithoutFlag() => string.Join("; ", Tags().Where(tag => !tickets.IsReadyLabel(tag)));
 
-    public Ticket ToTicket(IReadOnlyList<TicketComment> comments) => new(Identity(), IsFlagged(),
+    public Ticket ToTicket(CommentThread comments) => new(Identity(), IsFlagged(),
     [
         .. settings.TextFields.Select(field => new TicketSection(field.Split('.')[^1], PlainText.Of(Field(field))))
             .Where(section => section.Text.Length > 0),
-        .. comments.Select(comment => comment.ToSection())
+        .. comments.Sections()
     ]);
 
     private TicketIdentity Identity() => new(Id, settings.ReferencePattern.Replace("{id}", Id, StringComparison.Ordinal), Field(TitleField),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/{Uri.EscapeDataString(settings.Project)}/_workitems/edit/{Id}"))
     {
-        Tracker = Tracker.AzureBoards
+        Tracker = AzureBoardsConnection.TrackerName
     };
 
     private string[] Tags() =>

@@ -14,5 +14,8 @@ public interface ITicketSource
     /// <param name="markdown">The comment's text.</param>
     Task Comment(string ticketId, string key, string markdown, CancellationToken cancellationToken);
 
+    /// <summary>What people wrote after the comment with this key, oldest first. Empty while there is no such comment.</summary>
+    Task<IReadOnlyList<Remark>> RemarksAfter(string ticketId, string key, CancellationToken cancellationToken);
+
     Task RemoveFlag(string ticketId, CancellationToken cancellationToken);
 }

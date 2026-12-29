@@ -4,9 +4,12 @@
 /// <param name="Uncommitted">Paths left uncommitted in the worktree.</param>
 public record ChangeSet(string Head, IReadOnlyList<Commit> Commits, IReadOnlyList<string> Paths, IReadOnlyList<string> Uncommitted)
 {
-    public IReadOnlyList<string> Violations(ChangeRules rules, string reference) =>
+    /// <param name="reference">What every commit has to mention.</param>
+    /// <param name="published">The commit people have already seen, or null.</param>
+    public IReadOnlyList<string> Violations(ChangeRules rules, string reference, string? published = null) =>
         [
             .. Incomplete(),
+            .. Rewritten(published),
             .. Commits.SelectMany(commit => Violations(commit, rules, reference)),
             .. rules.ProtectedAmong(Paths).Select(path => $"'{path}' is protected and must not be changed.")
         ];
@@ -21,6 +24,14 @@ public record ChangeSet(string Head, IReadOnlyList<Commit> Commits, IReadOnlyLis
         if (Uncommitted.Count > 0)
         {
             yield return $"These files are not committed: {string.Join(", ", Uncommitted)}.";
+        }
+    }
+
+    private IEnumerable<string> Rewritten(string? published)
+    {
+        if (published is not null && Commits.All(commit => commit.Id != published))
+        {
+            yield return $"The published commit {published} is gone from the branch. Restore it and add commits after it.";
         }
     }
 

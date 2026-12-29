@@ -1,4 +1,4 @@
-﻿using GMForce.AI.Harness.Domain.Claude;
+﻿using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Host;
 using GMForce.AI.Harness.Tests.Usage.Sources;
@@ -25,19 +25,19 @@ internal sealed class UsagePauseFixture
     public async Task ResumeSameSessionAfterReset()
     {
         await using var harness = new RehearsedHarness();
-        harness.Claude.AnswerOnce<ImplementationReport>(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow().AddHours(3)));
+        harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.Spent(harness.Clock.GetUtcNow().AddHours(3)));
 
         await Pass(harness, harness.Handle(Tickets.Flagged));
 
-        var sessions = harness.Claude.Implementations().Select(request => request.Session).ToArray();
-        sessions.ShouldEqual([new ClaudeSession(sessions[0].Id, false), new ClaudeSession(sessions[0].Id, true)]);
+        var sessions = harness.Agent.Implementations().Select(request => request.Session).ToArray();
+        sessions.ShouldEqual([new AgentSession(sessions[0].Id, false), new AgentSession(sessions[0].Id, true)]);
     }
 
     [Test]
     public async Task SpendNoRepairRoundOnPause()
     {
         await using var harness = new RehearsedHarness(KeyValuePair.Create<string, string?>("Harness:Claude:MaximumRepairRounds", "0"));
-        _ = harness.Claude.Asked<ImplementationReport>().Returns(ClaudeOutcomes.Spent(null)).Twice();
+        _ = harness.Agent.Asked<ImplementationReport>().Returns(AgentOutcomes.Spent(null)).Twice();
 
         await Pass(harness, harness.Handle(Tickets.Flagged));
 
@@ -55,17 +55,17 @@ internal sealed class UsagePauseFixture
         var work = restarted.WorkAll(Cancellation);
         restarted.Clock.Advance(TimeSpan.FromHours(2));
         _ = await Task.WhenAny(work, Task.Delay(300, Cancellation));
-        var requestsDuringPause = restarted.Claude.Requests().Length;
+        var requestsDuringPause = restarted.Agent.Requests().Length;
         await Pass(restarted, work);
 
-        (requestsDuringPause, restarted.Claude.Requests().Length).ShouldEqual((0, 2));
+        (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 3));
     }
 
-    /// <summary>The allowance runs out during the readiness check and the harness is shut down before the reset.</summary>
+    /// <summary>The allowance runs out during the estimation and the harness is shut down before the reset.</summary>
     private static async Task StopDuringPause(RehearsedHarness harness, TimeSpan pause)
     {
         using var shutdown = new CancellationTokenSource();
-        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.Spent(harness.Clock.GetUtcNow() + pause));
         harness.Put(Tickets.Flagged);
         await harness.TakeFlagged();
         var work = harness.WorkAll(shutdown.Token);

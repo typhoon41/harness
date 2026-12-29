@@ -41,7 +41,7 @@ public class AgentStartInfo(WorkplaceSettings settings, HarnessSettings harness)
             environment[name] = value;
         }
         environment["HOME"] = settings.AgentHome;
-        environment[RunVariable] = command.RunId.ToString("N");
+        environment[RunVariable] = command.Mark.ToString("N");
         environment["GIT_AUTHOR_NAME"] = environment["GIT_COMMITTER_NAME"] = harness.Repository.AuthorName;
         environment["GIT_AUTHOR_EMAIL"] = environment["GIT_COMMITTER_EMAIL"] = harness.Repository.AuthorEmail;
         foreach (var (name, value) in Fixed.Concat(command.Variables))
