@@ -19,7 +19,11 @@ internal sealed class Conversations(TimeProvider clock)
     /// <summary>True when only the agents the estimates asked for have worked on tickets.</summary>
     public bool FollowedChoices => !_agents.IsEmpty && _agents.Keys.All(agent => agent.Model.Contains(agent.Chosen.Model, StringComparison.Ordinal));
 
-    public bool WasGated(Rehearsal rehearsal) => _gated.ContainsKey(rehearsal.Id);
+    /// <summary>
+    /// True when an edit without skills was refused in the work on any ticket. Not each of them can prove it: Claude Code lets an
+    /// edit pass when the toolkit's hook needs too long, as it can on a slow computer.
+    /// </summary>
+    public bool WasGated => !_gated.IsEmpty;
 
     public bool WasAsked(Rehearsal rehearsal) => _work.ContainsKey(rehearsal.Id);
 

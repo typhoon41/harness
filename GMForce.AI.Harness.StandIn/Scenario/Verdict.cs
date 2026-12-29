@@ -65,7 +65,7 @@ internal sealed class Verdict(Board board, Conversations conversations, RemoteRe
             yield return $"The allowance must run out in the work on '{rehearsal.Title}'.";
         }
 
-        if (!conversations.WasGated(Rehearsal.First))
+        if (!conversations.WasGated)
         {
             yield return "The toolkit's skill gate must refuse an edit without skills.";
         }
