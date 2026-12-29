@@ -1,4 +1,5 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+﻿using FakeItEasy.Configuration;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 
 namespace GMForce.AI.Harness.Tests.Host;
@@ -17,4 +18,8 @@ internal static class FakedWorkspace
             .ReturnsLazily((Worktree worktree, CancellationToken _) => ChangeSets.ValidFor(worktree));
         return result;
     }
+
+    /// <summary>The harness begins to merge the base branch in. Without an answer, there is nothing to merge.</summary>
+    public static IReturnValueArgumentValidationConfiguration<Task<bool>> UpdateBegun(this IWorkspace workspace) =>
+        A.CallTo(() => workspace.BeginUpdate(A<Worktree>._, A<CancellationToken>._));
 }

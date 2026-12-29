@@ -86,6 +86,32 @@
         "Bash(git log *)",
         "Bash(git show *)"
       ]
+    },
+    "TestDeployment": {
+      "Enabled": false,
+      "Humans": [ "owner" ],
+      "Route": "MergeAfterReview",
+      "RequiredChecks": [],
+      "DeployedCheck": "",
+      "MergeMethod": "squash",
+      "LongestWait": "02:00:00"
+    },
+    "Testing": {
+      "Enabled": false,
+      "Agents": [ "sonnet", "opus" ],
+      "Humans": [ "owner" ],
+      "Url": "",
+      "MaximumRounds": 2,
+      "Tools": [
+        "Read(./**)",
+        "Bash(curl *)",
+        "Bash(git log *)",
+        "Bash(git show *)"
+      ]
+    },
+    "ProductionNotice": {
+      "Enabled": false,
+      "Humans": [ "owner" ]
     }
   }
 }

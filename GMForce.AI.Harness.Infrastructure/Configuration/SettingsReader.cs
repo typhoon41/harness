@@ -20,9 +20,12 @@ public class SettingsReader(IConfiguration configuration)
     {
         if (configuration.GetSection(setting).Exists())
         {
-            _problems.Add($"{setting} is now {replacement}. Move the value there and remove the old setting.");
+            Refuse($"{setting} is now {replacement}. Move the value there and remove the old setting.");
         }
     }
+
+    /// <summary>For what no validator of a single section can see.</summary>
+    public void Refuse(string problem) => _problems.Add(problem);
 
     public void Complete()
     {

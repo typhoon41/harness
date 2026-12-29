@@ -16,6 +16,7 @@ public class ReviewModule : Module
         builder.RegisterSelfLifetimeScope<Escalation>();
         builder.RegisterAllImplementationsIn(typeof(IEscalationRule).Assembly, typeof(IEscalationRule));
         builder.RegisterSelfLifetimeScope<HumanGate>();
+        builder.RegisterSelfLifetimeScope<PointlessQuestion>();
         builder.RegisterSelfLifetimeScope<AnswerIntake>();
         builder.RegisterSelfLifetimeScope<AnswerReminder>();
         builder.RegisterAllImplementationsIn(typeof(IAnswerPlace).Assembly, typeof(IAnswerPlace));

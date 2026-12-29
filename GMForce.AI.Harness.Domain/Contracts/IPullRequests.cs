@@ -15,4 +15,11 @@ public interface IPullRequests
 
     /// <summary>What people wrote after the comment with this key, oldest first. Empty while there is no such comment.</summary>
     Task<IReadOnlyList<Remark>> RemarksAfter(Uri pullRequest, string key, CancellationToken cancellationToken);
+
+    Task<PullRequestStatus> Look(Uri pullRequest, CancellationToken cancellationToken);
+
+    /// <summary>Returns the commit in the base branch. A refusal is an <see cref="HttpRequestException"/> with its reason.</summary>
+    /// <param name="commit">What was reviewed. With any other commit on the branch, nothing is merged.</param>
+    /// <param name="method">What the page calls the way to merge, such as <c>squash</c>.</param>
+    Task<string> Merge(Uri pullRequest, string commit, string method, CancellationToken cancellationToken);
 }

@@ -12,7 +12,9 @@ internal static class GitHubEndpoints
     public static void MapGitHub(this WebApplication application)
     {
         var token = application.Configuration["Tokens:GitHub"];
-        MapPullRequests(application.MapGroup($"/repos/{RemoteRepository.Name}").AddEndpointFilter(Require($"Bearer {token}")));
+        var api = application.MapGroup($"/repos/{RemoteRepository.Name}").AddEndpointFilter(Require($"Bearer {token}"));
+        MapPullRequests(api);
+        api.MapMerges();
         var basic = $"Basic {Convert.ToBase64String(Encoding.UTF8.GetBytes($"{TokenUser}:{token}"))}";
         _ = application.Map($"/{RemoteRepository.Name}/{{**path}}", (HttpContext context, RemoteRepository repository) =>
         {
@@ -28,7 +30,7 @@ internal static class GitHubEndpoints
     private static void MapPullRequests(IEndpointRouteBuilder repository)
     {
         _ = repository.MapGet("/pulls", (string head, PullRequests pullRequests) =>
-            pullRequests.Opened.Where(pullRequest => head.EndsWith($":{pullRequest.Head}", StringComparison.Ordinal)));
+            pullRequests.Opened.Where(open => open.MergeCommit is null && head.EndsWith($":{open.Head}", StringComparison.Ordinal)));
         _ = repository.MapPost("/pulls", (PlayedPullRequest pullRequest, PullRequests pullRequests) => pullRequests.Open(pullRequest));
         _ = repository.MapPatch("/pulls/{number:int}", (int number, JsonObject changes, PullRequests pullRequests) =>
             pullRequests.Describe(number, TextOf(changes, "title"), TextOf(changes, "body")));

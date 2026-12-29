@@ -7,6 +7,9 @@ namespace GMForce.AI.Harness.GitHub;
 
 public class GitHubPullRequests(GitHubClient client, HarnessSettings harness) : IPullRequests
 {
+    // It conflicts with the base branch, or a rule of the repository wants the base branch merged into it first.
+    private static readonly string[] Outdated = ["dirty", "behind"];
+
     public async Task<Uri> Open(string branch, string title, string body, CancellationToken cancellationToken) =>
         await Existing(branch, cancellationToken)
         ?? Address(await client.Send(HttpMethod.Post, "pulls",
@@ -46,6 +49,21 @@ public class GitHubPullRequests(GitHubClient client, HarnessSettings harness) : 
         ];
     }
 
+    /// <summary>GitHub names a merge commit for an open pull request as well. That one is only an attempt and in no branch.</summary>
+    public async Task<PullRequestStatus> Look(Uri pullRequest, CancellationToken cancellationToken)
+    {
+        var found = await client.Send(HttpMethod.Get, $"pulls/{Number(pullRequest)}", null, cancellationToken);
+        return new PullRequestStatus(found.Text("state") == "open", found.GetProperty("head").Text("sha"),
+            found.GetProperty("merged").GetBoolean() ? found.Text("merge_commit_sha") : null, Outdated.Contains(found.Text("mergeable_state")));
+    }
+
+    public async Task<string> Merge(Uri pullRequest, string commit, string method, CancellationToken cancellationToken)
+    {
+        var merged = await client.Send(HttpMethod.Put, $"pulls/{Number(pullRequest)}/merge", new { sha = commit, merge_method = method },
+            cancellationToken);
+        return merged.Text("sha");
+    }
+
     private async Task<Uri?> Existing(string branch, CancellationToken cancellationToken)
     {
         var address = $"pulls?state=open&head={Uri.EscapeDataString($"{client.Owner}:{branch}")}";
@@ -61,5 +79,5 @@ public class GitHubPullRequests(GitHubClient client, HarnessSettings harness) : 
 
     private static string Number(Uri pullRequest) => pullRequest.Segments[^1].Trim('/');
 
-    private static Uri Address(JsonElement pullRequest) => new(pullRequest.GetProperty("html_url").ToString());
+    private static Uri Address(JsonElement pullRequest) => new(pullRequest.Text("html_url"));
 }

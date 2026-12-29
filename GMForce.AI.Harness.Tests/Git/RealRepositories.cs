@@ -20,13 +20,9 @@ internal sealed class RealRepositories : IDisposable
     public RealRepositories()
     {
         var remote = Folder("remote.git");
-        var first = Folder("first");
         _ = Git("init", "--bare", "--initial-branch", BaseBranch, remote);
-        _ = Git("init", "--initial-branch", BaseBranch, first);
-        File.WriteAllText(Path.Combine(first, "README.md"), "Start\n");
-        _ = Git("-C", first, "add", "--all");
-        _ = Git("-C", first, "-c", "user.name=Somebody", "-c", "user.email=somebody@example.com", "commit", "--message", "chore: start");
-        _ = Git("-C", first, "push", remote, BaseBranch);
+        _ = Git("init", "--initial-branch", BaseBranch, Folder("first"));
+        ChangeBase("README.md", "Start\n", "chore: start");
 
         var settings = new HarnessSettings
         {
@@ -44,10 +40,12 @@ internal sealed class RealRepositories : IDisposable
         };
         var processes = new AgentProcesses(new AgentStartInfo(workplace, settings), workplace,
             new CommandLog(new LogContent(""), CommandLog.Logger), TimeProvider.System);
-        var git = new MirrorGit(workplace, settings, new GitCredential("", ""));
-        _mirror = new MirrorRepository(git, settings);
-        _agent = new AgentRepository(processes, git, workplace, settings);
-        Workspace = new GitWorkspace(_mirror, _agent, processes, workplace, NullLogger<GitWorkspace>.Instance);
+        var mirror = new MirrorGit(workplace, settings, new GitCredential("", ""));
+        var agent = new AgentGit(processes);
+        _mirror = new MirrorRepository(mirror, settings);
+        _agent = new AgentRepository(agent, mirror, workplace, settings);
+        var history = new WorktreeHistory(agent, _agent);
+        Workspace = new GitWorkspace(_mirror, _agent, history, processes, workplace, NullLogger<GitWorkspace>.Instance);
     }
 
     public GitWorkspace Workspace { get; }
@@ -56,6 +54,16 @@ internal sealed class RealRepositories : IDisposable
 
     public string[] RemoteLog(string branch) =>
         Git("--git-dir", Folder("remote.git"), "log", "--format=%s by %an", branch).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Somebody else's work reaches the base branch.</summary>
+    public void ChangeBase(string file, string content, string subject)
+    {
+        var first = Folder("first");
+        File.WriteAllText(Path.Combine(first, file), content);
+        _ = Git("-C", first, "add", "--all");
+        _ = Git("-C", first, "-c", "user.name=Somebody", "-c", "user.email=somebody@example.com", "commit", "--message", subject);
+        _ = Git("-C", first, "push", Folder("remote.git"), BaseBranch);
+    }
 
     public async Task<Worktree> WorktreeAfter(string branch, params string[] commands)
     {

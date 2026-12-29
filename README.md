@@ -2,14 +2,17 @@
 
 Harness takes tickets labelled `Agent-Ready` from Azure Boards or Jira Cloud, has a model check that they really are ready
 and choose the cheapest agents that suit, implements them in parallel, opens pull requests, and has other agents review them.
-You are asked only when the agents should not decide alone. It runs in one Linux container, with a second one for its logs, in
-Docker Desktop and on a server alike.
+If you switch it on, it also merges the change, waits for its deployment and has an agent test it there. You are asked only when
+the agents should not decide alone. It runs in one Linux container, with a second one for its logs, in Docker Desktop and on a
+server alike.
 
 ```
 flagged ticket -> estimation: ready? how complex? which agents?
                -> coding -> checks and your verification commands -> pull request -> review -> you merge it
                     ^                                                                  |
                     +------------------- findings, or your answer ---------------------+
+
+or, after the review -> merge -> test environment -> test -> "ready for production"
 ```
 
 A ticket that is not ready loses its flag and gets one comment with every missing detail. Flag it again once it is
@@ -17,11 +20,14 @@ answered.
 
 ## What it never does
 
-- It never touches a ticket without the flag. The flag is checked again before each step, so removing it stops the work.
+- It never touches a ticket without the flag. The flag is checked again before each step, so removing it stops the work. Only
+  after the merge it no longer matters, because the change is then in the base branch.
 - It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
   uncommitted files, or one of your verification commands. The agent gets a limited number of rounds to repair it.
 - It never works on text nobody checked: an edited ticket is estimated again.
-- It never merges. You do, after the agents have reviewed the pull request.
+- It never merges unless you [switch that on](#after-the-review). Then it merges only the reviewed commit, and only when your
+  required checks are green.
+- It never brings anything to production.
 - It never rewrites a commit that people could already see. Rework adds commits to the pull request.
 
 When an allowance is spent, everything stops: no agent starts, no run goes on and no ticket is taken. That holds for Claude's
@@ -46,10 +52,10 @@ The log says why a ticket has to wait: search for `Log:=Decisions Stage:=Pickup`
 
 Findings go back to the coding agent without a comment, so they send you no mail. You read them in the pull request's
 description, with the name of each reviewer and the coding agent's reply, and in the log. Comments are written only when you
-are asked something and when the pull request is ready to merge.
+are asked something, when a run ends, and on the ticket when its change is merged.
 
-You are asked when any coding or reviewing agent wants a person to decide, when the work is given up, and when the agents do
-not agree within `MaximumRounds`. The run then waits, and other tickets take its place. The question is a comment on the pull
+You are asked when any coding, reviewing or testing agent wants a person to decide, when the work is given up, and when the agents
+do not agree within `MaximumRounds`. The run then waits, and other tickets take its place. The question is a comment on the pull
 request with every reviewer's findings. If there is no pull request yet, it is a comment on the ticket.
 
 **Start your answer with one of these words.** Every question repeats them at its end.
@@ -63,10 +69,37 @@ request with every reviewer's findings. If there is no pull request yet, it is a
 - Only answers of the people in `Humans` count, and only those written after the question.
 - GitHub does not let you use its *Approve* and *Request changes* buttons on pull requests of your own account, so write a
   comment. Other people in `Humans` can use the buttons.
-- Removing the flag from the ticket ends the run.
+- Removing the flag from the ticket ends the run, unless its change is already merged.
 
 **GitHub sends no mail about what your own account does,** and the harness uses your account. In your
 [notification settings](https://github.com/settings/notifications), turn on *Include your own updates*.
+
+## After the review
+
+Without these stages, a run ends with a reviewed pull request that you merge. Switch them on in `Configuration/agents.json` with
+`"Enabled": true`, each one after the one before:
+
+1. **`TestDeployment`** merges the pull request and waits until your build server has deployed it to the test environment. The
+   harness deploys nothing itself. It only reads the checks your build server reports to GitHub, by the names you see on a
+   commit there.
+2. **`Testing`** gives an agent the address of the test environment, the ticket and the description of the change. If something
+   does not work, the ticket goes back to the coding agent, on a new branch with a pull request of its own.
+3. **`ProductionNotice`** tells you on the pull request and the ticket that the change is ready for production. Without it, the
+   comment about the merge is the last one you get.
+
+`Route` decides who merges:
+
+| `Route` | What happens |
+|---|---|
+| `MergeAfterReview` | The harness merges as soon as the agents accept the change and `RequiredChecks` are green. This is the default |
+| `AwaitHumanMerge` | You are asked first. Merge the pull request yourself, or answer `/approve` and the harness merges it |
+
+- **A failed check, or a branch that no longer fits the base branch,** goes back to the coding agent and is reviewed again.
+- **Choose checks that really run on pull requests.** One that only runs on the base branch never becomes green there, and the
+  harness asks you after `LongestWait`.
+- **Whoever can flag a ticket can bring code to your test environment** with `MergeAfterReview`, without anybody looking at it.
+- **The agent tests with `curl`.** The image has no browser. Where one is needed, the agent asks you to look, or you extend the
+  image. An agent of OpenAI ignores the stage's `Tools`, but has the same network.
 
 ## Start on your machine
 
@@ -86,7 +119,10 @@ the token. The harness itself never uses your local Claude.
 | `claude-oauth-token` | `claude setup-token`, run in your own terminal | Your Claude subscription |
 | `openai-api-key` | Only for [agents of OpenAI](#agents-of-openai), otherwise leave it empty | Responses: write |
 | `tickets-token` | Azure DevOps personal access token, or a [Jira API token](docs/ticket-sources.md#the-jira-token) | Read and change tickets |
-| `github-token` | Fine-grained GitHub token for the one repository | Contents and Pull requests: read and write |
+| `github-token` | Fine-grained GitHub token for the one repository | Contents and Pull requests: read and write. Commit statuses: read, for [`TestDeployment`](#after-the-review) |
+
+For `TestDeployment` on a **private** repository you need a classic GitHub token with the scope `repo` instead, because GitHub
+offers no permission for its checks in fine-grained ones.
 
 Without Aspire, Docker alone is enough:
 
@@ -136,7 +172,14 @@ this file and `MaximumParallelRuns`, then restart. The harness itself knows no m
 | `Humans:<name>` | Somebody who can be asked: `GitHub` is their user name there. `Tracker` is their sign-in address in Azure Boards, or their [account id in Jira](docs/ticket-sources.md#people-who-answer-questions) |
 | `Humans` of a stage | Who is asked in it. The answer of any one of them is enough |
 | `Reviewers` | How many agents review side by side at most. Each one more costs a whole review. Default 1 |
-| `MaximumRounds` | After this many rounds without an agreement you are asked. Default 3 |
+| `MaximumRounds` | After this many rounds without an agreement, or this many failed tests, you are asked. Default 3 |
+| `Enabled` of a stage | `false` leaves the stage out and does not read its settings. `Estimation`, `Coding` and `Review` cannot be left out |
+| `TestDeployment:Route` | [Who merges](#after-the-review) |
+| `TestDeployment:RequiredChecks` | The checks that must be green on the pull request before the harness merges it |
+| `TestDeployment:DeployedCheck` | The check that becomes green on a commit of the base branch once it is on the test environment |
+| `TestDeployment:MergeMethod` | `squash`, `merge` or `rebase`. Your repository has to allow it. Default `squash` |
+| `TestDeployment:LongestWait` | You are asked when a check or the deployment takes longer. Default two hours |
+| `Testing:Url` | The address of the test environment, as the container reaches it |
 
 An agent can correct the choice for the next step once it knows the change: the coding agent names a better reviewer, and a
 reviewer a stronger coding agent.

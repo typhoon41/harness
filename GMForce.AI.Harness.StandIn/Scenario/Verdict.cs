@@ -47,7 +47,7 @@ internal sealed class Verdict(Board board, Conversations conversations, RemoteRe
             yield return $"'{Rehearsal.Trespassing.Title}' must fail with one comment.";
         }
 
-        if (repository.Branches().Length > Rehearsal.Publishable.Count + 1)
+        if (repository.Branches().Length > Rehearsal.Publishable.Sum(rehearsal => rehearsal.PullRequests) + 1)
         {
             yield return "A branch was pushed that must not exist.";
         }

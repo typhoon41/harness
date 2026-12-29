@@ -14,6 +14,7 @@ namespace GMForce.AI.Harness.Services.Runs.Stages;
 public partial class CodingStage(
     ITicketSource tickets,
     IWorkspace workspace,
+    RunBranch branch,
     CodingSession session,
     AgentSelection selection,
     ChangeInspection inspection,
@@ -29,7 +30,7 @@ public partial class CodingStage(
 
     protected override async Task<StageOutcome> WorkOnEstimated(TicketRun run, Ticket ticket, CancellationToken cancellationToken)
     {
-        var worktree = await workspace.Prepare(run.Id, run.State.Branch, cancellationToken);
+        var worktree = await branch.Continue(run, cancellationToken);
         var coder = selection.For(run);
         var report = await session.Advance(run, ticket, worktree, coder, cancellationToken);
         if (report.IsBlocked() || !report.Completed)

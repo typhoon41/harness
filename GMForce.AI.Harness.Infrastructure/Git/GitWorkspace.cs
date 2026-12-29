@@ -8,6 +8,7 @@ namespace GMForce.AI.Harness.Infrastructure.Git;
 public partial class GitWorkspace(
     MirrorRepository mirror,
     AgentRepository agent,
+    WorktreeHistory history,
     AgentProcesses processes,
     WorkplaceSettings settings,
     ILogger<GitWorkspace> logger) : IWorkspace
@@ -35,11 +36,11 @@ public partial class GitWorkspace(
 
     public async Task<ChangeSet> Collect(Worktree worktree, CancellationToken cancellationToken)
     {
-        var uncommitted = await agent.Uncommitted(worktree, cancellationToken);
+        var uncommitted = await history.Uncommitted(worktree, cancellationToken);
         var bundle = Path.Combine(settings.PrivateFolder, $"{worktree.RunId:N}.bundle");
         try
         {
-            if (!await agent.Bundle(worktree, bundle, cancellationToken))
+            if (!await history.Bundle(worktree, bundle, cancellationToken))
             {
                 return new ChangeSet("", [], [], uncommitted);
             }
@@ -50,6 +51,12 @@ public partial class GitWorkspace(
         {
             File.Delete(bundle);
         }
+    }
+
+    public async Task<bool> BeginUpdate(Worktree worktree, CancellationToken cancellationToken)
+    {
+        await mirror.Refresh(cancellationToken);
+        return await history.BeginMerge(worktree, cancellationToken);
     }
 
     public Task<bool> IsPublished(string branch, CancellationToken cancellationToken) => mirror.IsPublished(branch, cancellationToken);

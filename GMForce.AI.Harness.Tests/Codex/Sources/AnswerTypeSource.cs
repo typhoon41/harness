@@ -13,6 +13,7 @@ internal static class AnswerTypeSource
             yield return Row<Estimate>();
             yield return Row<ImplementationReport>();
             yield return Row<ReviewReport>();
+            yield return Row<TestReport>();
         }
     }
 

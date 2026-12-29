@@ -54,6 +54,8 @@ internal sealed class RehearsedHarness : IAsyncDisposable
 
     public IPullRequests PullRequests { get; } = FakedPullRequests.Accepting();
 
+    public ICommitChecks Checks { get; } = FakedChecks.Green();
+
     /// <summary>Has one file per stage and one with the decisions, written by the shipped logging settings.</summary>
     public string LogFolder => Path.Combine(_folder.FullName, "logs");
 
@@ -130,6 +132,16 @@ internal sealed class RehearsedHarness : IAsyncDisposable
         await TakeAnswers();
         await WorkAll(Cancellation);
         await DeliverNotices();
+    }
+
+    /// <summary>Moves the faked clock on until the work has passed every pause.</summary>
+    public async Task Pass(Task work)
+    {
+        while (await Task.WhenAny(work, Task.Delay(5, Cancellation)) != work)
+        {
+            Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+        await work;
     }
 
     public async ValueTask DisposeAsync()

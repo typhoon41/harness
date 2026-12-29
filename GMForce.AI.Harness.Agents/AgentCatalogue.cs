@@ -6,7 +6,7 @@ namespace GMForce.AI.Harness.Agents;
 public class AgentCatalogue(ProcessSettings settings)
 {
     /// <summary>False for a stage the harness does without a model.</summary>
-    public bool HasAgentsFor(string stage) => settings.Stages.TryGetValue(stage, out var configured) && configured.Agents.Count > 0;
+    public bool HasAgentsFor(string stage) => settings.Includes(stage) && settings.Stages[stage].Agents.Count > 0;
 
     public IReadOnlyList<AgentCandidate> CandidatesFor(string stage) =>
         [.. settings.Stages[stage].Agents.Select(name => new AgentCandidate(name, settings.Agents[name].GoodFor))];

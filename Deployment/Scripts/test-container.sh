@@ -37,7 +37,7 @@ verdict() {
 }
 
 compose up --detach
-deadline=$((SECONDS + ${TEST_TIMEOUT:-1500}))
+deadline=$((SECONDS + ${TEST_TIMEOUT:-1800}))
 until [[ "$(verdict)" == *'"passed":true'* ]]; do
     if [[ -z "$(compose ps --status running --quiet harness)" ]]; then
         echo "The harness has stopped." >&2
@@ -82,7 +82,9 @@ for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=To
     'Log:=Coding Agent:=foreign _msg:"loaded these skills"' 'Log:=Review Agent:=foreign _msg:"loaded these skills"' \
     'Stage:=Review Agent:=foreign Kind:=ToolError' \
     'Log:=Decisions Stage:=Pickup Choice:="leave the ticket for later"' 'Log:=Pickup _msg:"compares the tickets"' \
-    'Log:=Decisions Stage:=Review Decider:=owner Choice:="wants changes"' 'Log:=Review _msg:"The greeting is too quiet"'; do
+    'Log:=Decisions Stage:=Review Decider:=owner Choice:="wants changes"' 'Log:=Review _msg:"The greeting is too quiet"' \
+    'Log:=Decisions Stage:=Merging _msg:"These checks failed: Build"' 'Log:=Decisions Stage:=Merging _msg:"The base branch has changed"' \
+    'Log:=Decisions Stage:=TestDeployment Choice:=wait' 'Log:=Testing _msg:"loaded these skills"' 'Log:=Testing _msg:"Nobody can hear it"'; do
     if [[ -z "$(logged "$query")" ]]; then
         echo "The log store has no entry for: $query" >&2
         exit 1
@@ -100,7 +102,7 @@ labelled() {
         exit 1
     fi
 }
-for log in decisions estimation coding publishing review handover; do
+for log in decisions estimation coding publishing review merging testdeployment testing productionnotice handover; do
     labelled "$log" '[A-Z]+[#-][0-9]+ run=[0-9a-f-]{36} stage='
 done
 labelled pickup 'stage=Pickup'

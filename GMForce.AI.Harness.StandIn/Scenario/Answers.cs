@@ -56,6 +56,21 @@ internal static class Answers
         ["choices"] = new JsonArray()
     });
 
+    /// <param name="failure">What does not work, or null when all of it does.</param>
+    public static JsonObject Tested(string? failure = null) => Tool(AnswerTool, new JsonObject
+    {
+        ["summary"] = "Rehearsed test.",
+        ["tried"] = new JsonArray("Asked for the greeting."),
+        ["failures"] = failure is null ? [] : new JsonArray(new JsonObject
+        {
+            ["expected"] = "Everybody hears the greeting.",
+            ["actual"] = failure,
+            ["steps"] = "Ask for the greeting."
+        }),
+        ["humanReason"] = "",
+        ["choices"] = new JsonArray()
+    });
+
     /// <param name="question">What the ticket leaves open, or null when it is ready.</param>
     public static JsonObject Estimate(PlayedAgent coder, PlayedAgent reviewer, string? question) => Tool(AnswerTool, new JsonObject
     {

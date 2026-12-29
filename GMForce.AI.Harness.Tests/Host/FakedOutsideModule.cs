@@ -15,5 +15,6 @@ internal sealed class FakedOutsideModule(RehearsedHarness harness) : Module
         _ = builder.RegisterInstance(harness.Agent).As<IAgentClient>();
         _ = builder.RegisterInstance(harness.Workspace).As<IWorkspace>();
         _ = builder.RegisterInstance(harness.PullRequests).As<IPullRequests>();
+        _ = builder.RegisterInstance(harness.Checks).As<ICommitChecks>();
     }
 }

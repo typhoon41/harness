@@ -12,15 +12,6 @@ namespace GMForce.AI.Harness.Infrastructure.Configuration;
 
 public class ServicesModule(SettingsReader settings) : Module
 {
-    private static readonly StageChain Chain = new(
-    [
-        EstimationStage.StageName,
-        CodingStage.StageName,
-        PublishingStage.StageName,
-        ReviewStage.StageName,
-        HandoverStage.StageName
-    ]);
-
     private readonly HarnessSettings _settings = settings.Read(HarnessSettings.Section, new HarnessSettingsValidator());
     private readonly TemplateSettings _templates = settings.Read(TemplateSettings.Section, new TemplateSettingsValidator());
 
@@ -37,10 +28,11 @@ public class ServicesModule(SettingsReader settings) : Module
 
     private static void RegisterRuns(ContainerBuilder builder)
     {
-        _ = builder.RegisterInstance(Chain);
         builder.RegisterSelfLifetimeScope<RunJournal>();
         builder.RegisterSelfLifetimeScope<AgentSelection>();
+        builder.RegisterSelfLifetimeScope<CurrentStage>();
         builder.RegisterSelfLifetimeScope<RunPipeline>();
+        builder.RegisterSelfLifetimeScope<RunBranch>();
         builder.RegisterSelfLifetimeScope<ChangeInspection>();
         builder.RegisterSelfLifetimeScope<CodingPrompt>();
         builder.RegisterSelfLifetimeScope<CodingSession>();

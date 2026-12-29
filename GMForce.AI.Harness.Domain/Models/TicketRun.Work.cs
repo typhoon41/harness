@@ -81,6 +81,7 @@ public partial class TicketRun
         RepairRounds = 0,
         Problems = null,
         Feedback = feedback,
-        Concern = null
+        Concern = null,
+        Wait = null
     });
 }

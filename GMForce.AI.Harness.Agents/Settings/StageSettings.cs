@@ -2,6 +2,9 @@ namespace GMForce.AI.Harness.Agents.Settings;
 
 public class StageSettings
 {
+    /// <summary>Switches a stage off without losing its settings. Only a stage that runs can do without may be off.</summary>
+    public bool Enabled { get; init; } = true;
+
     /// <summary>The agents that may do the stage. The first one does it when nobody made a valid choice.</summary>
     public IReadOnlyList<string> Agents { get; init; } = [];
 

@@ -11,6 +11,10 @@ internal sealed record PlayedPullRequest(string Title, string Head, string Base,
     [JsonIgnore]
     public IReadOnlyList<PlayedComment> Comments { get; init; } = [];
 
+    /// <summary>The commit on the base branch. Null while it is not merged.</summary>
+    [JsonIgnore]
+    public string? MergeCommit { get; init; }
+
     [JsonPropertyName("html_url")]
     public string Url => $"https://github.example/{RemoteRepository.Name}/pull/{Number}";
 }

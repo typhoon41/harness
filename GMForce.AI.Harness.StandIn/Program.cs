@@ -10,6 +10,8 @@ builder.Services.AddSingleton<Board>();
 builder.Services.AddSingleton<PullRequests>();
 builder.Services.AddSingleton<Conversations>();
 builder.Services.AddSingleton<RemoteRepository>();
+builder.Services.AddSingleton<BuildServer>();
+builder.Services.AddSingleton<DeliveryVerdict>();
 builder.Services.AddSingleton<PublicationVerdict>();
 builder.Services.AddSingleton<Verdict>();
 
@@ -20,5 +22,7 @@ application.MapJira();
 application.MapClaude();
 application.MapCodex();
 application.MapGitHub();
+application.MapGet("/test-environment/{greeting}", (string greeting, BuildServer builds) =>
+    builds.IsLive(greeting) ? Results.Text(Work.Live) : Results.NotFound());
 application.MapGet("/verdict", (Verdict verdict) => verdict.Read());
 application.Run();

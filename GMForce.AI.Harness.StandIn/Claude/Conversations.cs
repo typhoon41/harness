@@ -13,6 +13,7 @@ internal sealed class Conversations(TimeProvider clock)
     private readonly ConcurrentDictionary<int, bool> _gated = new();
     private readonly ConcurrentDictionary<int, bool> _heard = new();
     private readonly ConcurrentDictionary<int, bool> _reviewed = new();
+    private readonly ConcurrentDictionary<int, bool> _tested = new();
     private readonly ConcurrentDictionary<int, bool> _interrupted = new();
     private readonly ConcurrentDictionary<(PlayedAgent Chosen, string Model), bool> _agents = new();
 
@@ -29,6 +30,9 @@ internal sealed class Conversations(TimeProvider clock)
 
     /// <summary>True when a reviewer has seen the changed lines.</summary>
     public bool WasReviewed(Rehearsal rehearsal) => _reviewed.ContainsKey(rehearsal.Id);
+
+    /// <summary>True when an agent has found the change on the test environment.</summary>
+    public bool WasTested(Rehearsal rehearsal) => _tested.ContainsKey(rehearsal.Id);
 
     /// <summary>True when the coding agent was told what the owner wants.</summary>
     public bool HeardOwner(Rehearsal rehearsal) => _heard.ContainsKey(rehearsal.Id);
@@ -63,6 +67,10 @@ internal sealed class Conversations(TimeProvider clock)
         else if (request.Contains(ReadChange))
         {
             _reviewed[rehearsal.Id] = true;
+        }
+        else if (request.Contains(Work.Live))
+        {
+            _tested[rehearsal.Id] = true;
         }
 
         var steps = assignment.Steps(rehearsal);

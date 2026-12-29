@@ -11,7 +11,15 @@ internal sealed record HandledTicket(string Status, bool IsFlagged, int Comments
     /// <summary>Each of them sends mails, unlike a changed description.</summary>
     public int PullRequestComments { get; init; }
 
+    /// <summary>How often the harness itself has asked for a merge.</summary>
+    public int Merges { get; init; }
+
+    public int Tests { get; init; }
+
     public static HandledTicket Published => new("Completed", true, 1, 1, 1, 1) { Reviews = 1, PullRequestComments = 1 };
+
+    /// <summary>Merged by the harness. Only the ticket gets a comment, because the page tells everybody about the merge by itself.</summary>
+    public static HandledTicket Merged => Published with { PullRequestComments = 0, Merges = 1 };
 
     /// <summary>The published change waits for a person, who was told on the pull request and on the ticket.</summary>
     public static HandledTicket Asked => Published with { Status = "Waiting for you" };
@@ -38,7 +46,9 @@ internal sealed record HandledTicket(string Status, bool IsFlagged, int Comments
             harness.PullRequests.CallsTo(nameof(IPullRequests.Open)).Select(call => call.Arguments[0]).Distinct().Count())
         {
             Reviews = harness.Agent.Reviews().Length,
-            PullRequestComments = harness.PullRequests.Comments().Length
+            PullRequestComments = harness.PullRequests.Comments().Length,
+            Merges = harness.PullRequests.CallsTo(nameof(IPullRequests.Merge)).Length,
+            Tests = harness.Agent.Tests().Length
         };
     }
 

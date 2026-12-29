@@ -13,6 +13,12 @@ public interface IWorkspace
     /// <summary>Takes the worktree's commits over for checking and, later, pushing.</summary>
     Task<ChangeSet> Collect(Worktree worktree, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Begins to merge the current base branch into the worktree's branch and leaves the last step, the commit, to the agent.
+    /// Returns false when the branch already contains the base branch.
+    /// </summary>
+    Task<bool> BeginUpdate(Worktree worktree, CancellationToken cancellationToken);
+
     Task<bool> IsPublished(string branch, CancellationToken cancellationToken);
 
     Task Push(string branch, string commit, CancellationToken cancellationToken);

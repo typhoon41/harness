@@ -10,8 +10,8 @@ namespace GMForce.AI.Harness.Services.Humans;
 
 /// <summary>Lets the runs go on whose question a person has answered.</summary>
 public class AnswerIntake(
-    ITicketSource tickets,
     ITicketRunRetrievalRepository runs,
+    PointlessQuestion pointless,
     HumanGate gate,
     IEnumerable<IAnswerKind> kinds,
     ReviewText texts,
@@ -37,9 +37,8 @@ public class AnswerIntake(
 
     private async Task<bool> IsSettled(TicketRun run, Question question, CancellationToken cancellationToken)
     {
-        if (await tickets.Find(run.State.Ticket.Id, cancellationToken) is not { IsFlagged: true })
+        if (await pointless.TakeBack(run, cancellationToken))
         {
-            run.StopWaiting();
             return true;
         }
 
@@ -65,7 +64,7 @@ public class AnswerIntake(
         var text = string.Join("\n\n", remarks.Select(remark => AnswerPrefix.Remove(remark.Text)).Where(remark => remark.Length > 0));
         var decision = new PersonAnswer(answer.Person, kind.Meaning, text);
         decisions.Add(run, new Decision(answer.Person, kind.Meaning, text.Length > 0 ? text : "No reason was given."));
-        run.Settle(decision, kind.StageAfter(question), texts.Feedback(run.State.Reviews, decision));
+        run.Settle(decision, kind.StageAfter(question), texts.Feedback(question, run.State.Reviews, decision));
         if (run.IsPublished)
         {
             run.Owe(notices.Described(run));

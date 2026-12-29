@@ -12,8 +12,11 @@ public class ProcessSettings
     public IReadOnlyDictionary<string, HumanSettings> Humans { get; init; } = new Dictionary<string, HumanSettings>();
     public IReadOnlyDictionary<string, StageSettings> Stages { get; init; } = new Dictionary<string, StageSettings>();
 
+    /// <summary>False when the settings do not have the stage or have switched it off.</summary>
+    public bool Includes(string stage) => Stages.TryGetValue(stage, out var settings) && settings.Enabled;
+
     /// <summary>False when no stage names an agent of the provider, whoever else is listed.</summary>
     public bool Uses(string provider) => Agents
         .Where(agent => agent.Value.Provider == provider)
-        .Any(agent => Stages.Values.Any(stage => stage.Agents.Contains(agent.Key)));
+        .Any(agent => Stages.Values.Any(stage => stage.Enabled && stage.Agents.Contains(agent.Key)));
 }

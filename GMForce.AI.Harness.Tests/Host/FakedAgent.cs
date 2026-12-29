@@ -14,8 +14,8 @@ internal static class FakedAgent
     public static IAgentProvider[] Providers => [ProviderCalled(Provider), ProviderCalled("Codex")];
 
     /// <summary>
-    /// Takes the first ticket it may choose, finds every ticket ready, finishes every work and accepts every change, until a test tells
-    /// it otherwise.
+    /// Takes the first ticket it may choose, finds every ticket ready, finishes every work, accepts every change and finds it working,
+    /// until a test tells it otherwise.
     /// </summary>
     public static IAgentClient Willing()
     {
@@ -25,6 +25,7 @@ internal static class FakedAgent
         _ = result.Asked<Estimate>().Returns(AgentOutcomes.Ready);
         _ = result.Asked<ImplementationReport>().Returns(AgentOutcomes.Finished);
         _ = result.Asked<ReviewReport>().Returns(ReviewReports.Accepting);
+        _ = result.Asked<TestReport>().Returns(TestReports.Passing);
         return result;
     }
 
@@ -45,6 +46,9 @@ internal static class FakedAgent
 
     public static AgentRequest[] Reviews(this IAgentClient agent) =>
         [.. agent.Requests().Where(request => request.Answer == typeof(ReviewReport))];
+
+    public static AgentRequest[] Tests(this IAgentClient agent) =>
+        [.. agent.Requests().Where(request => request.Answer == typeof(TestReport))];
 
     private static IAgentProvider ProviderCalled(string name)
     {

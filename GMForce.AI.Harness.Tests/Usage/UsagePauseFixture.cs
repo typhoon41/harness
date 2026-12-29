@@ -8,8 +8,6 @@ namespace GMForce.AI.Harness.Tests.Usage;
 
 internal sealed class UsagePauseFixture
 {
-    private static readonly TimeSpan Step = TimeSpan.FromMinutes(1);
-
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
     [TestCaseSource(typeof(PauseSource), nameof(PauseSource.Cases))]
@@ -28,7 +26,7 @@ internal sealed class UsagePauseFixture
         await using var harness = new RehearsedHarness();
         harness.Agent.AnswerOnce<ImplementationReport>(AgentOutcomes.Spent(harness.Clock.GetUtcNow().AddHours(3)));
 
-        await Pass(harness, harness.Handle(Tickets.Flagged));
+        await harness.Pass(harness.Handle(Tickets.Flagged));
 
         var sessions = harness.Agent.Implementations().Select(request => request.Session).ToArray();
         sessions.ShouldEqual([new AgentSession(sessions[0].Id, false), new AgentSession(sessions[0].Id, true)]);
@@ -40,7 +38,7 @@ internal sealed class UsagePauseFixture
         await using var harness = new RehearsedHarness(KeyValuePair.Create<string, string?>("Harness:Claude:MaximumRepairRounds", "0"));
         _ = harness.Agent.Asked<ImplementationReport>().Returns(AgentOutcomes.Spent(null)).Twice();
 
-        await Pass(harness, harness.Handle(Tickets.Flagged));
+        await harness.Pass(harness.Handle(Tickets.Flagged));
 
         (await HandledTicket.Read(harness)).ShouldEqual(HandledTicket.Published with { Implementations = 3 });
     }
@@ -57,7 +55,7 @@ internal sealed class UsagePauseFixture
         restarted.Clock.Advance(TimeSpan.FromHours(2));
         _ = await Task.WhenAny(work, Task.Delay(300, Cancellation));
         var requestsDuringPause = restarted.Agent.Requests().Length;
-        await Pass(restarted, work);
+        await restarted.Pass(work);
 
         (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 3));
     }
@@ -76,7 +74,7 @@ internal sealed class UsagePauseFixture
         var work = harness.Handle(Tickets.Flagged);
         _ = await Task.WhenAny(work, Task.Delay(1_000, Cancellation));
         var pushesDuringPause = harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length;
-        await Pass(harness, work);
+        await harness.Pass(work);
 
         (pushesDuringPause, harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length).ShouldEqual((0, 1));
     }
@@ -92,15 +90,5 @@ internal sealed class UsagePauseFixture
         _ = await Task.WhenAny(work, Task.Delay(500, Cancellation));
         await shutdown.CancelAsync();
         await work.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-    }
-
-    /// <summary>Moves the faked clock on until the work has passed every pause.</summary>
-    private static async Task Pass(RehearsedHarness harness, Task work)
-    {
-        while (await Task.WhenAny(work, Task.Delay(5, Cancellation)) != work)
-        {
-            harness.Clock.Advance(Step);
-        }
-        await work;
     }
 }

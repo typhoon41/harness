@@ -59,5 +59,14 @@ public record TicketRunState(TicketIdentity Ticket, string Branch, string Stage,
     /// <summary>What a person has to answer. Null when the run waits for nobody.</summary>
     public Question? Question { get; init; }
 
+    /// <summary>What has to happen outside before the stage can go on. Null when it waits for nothing.</summary>
+    public Wait? Wait { get; init; }
+
+    /// <summary>Every change of this run that reached the base branch, oldest first. Later ones repair what a test has found.</summary>
+    public IReadOnlyList<MergedChange> Merged { get; init; } = [];
+
+    /// <summary>The changes that did not pass on the test environment since a person has last decided.</summary>
+    public int FailedTests { get; init; }
+
     public IReadOnlyList<AgentChoice> ChoicesFor(string stage) => [.. Choices.Where(choice => choice.IsFor(stage))];
 }

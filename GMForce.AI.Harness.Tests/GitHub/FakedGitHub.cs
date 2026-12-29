@@ -20,13 +20,12 @@ internal sealed class FakedGitHub : IDisposable
 
     public string[] Changes => _site.Changes;
 
-    public GitHubPullRequests PullRequests()
-    {
-        var repository = new RepositorySettings { Url = new Uri("https://github.com/owner/project.git"), BaseBranch = "main" };
-        var harness = new HarnessSettings { Repository = repository };
-        var settings = new GitHubSettings { ApiUrl = new Uri("https://api.github.example"), Token = "a-token" };
-        return new GitHubPullRequests(new GitHubClient(_site.Clients(), settings, harness), harness);
-    }
+    private static HarnessSettings Harness =>
+        new() { Repository = new() { Url = new Uri("https://github.com/owner/project.git"), BaseBranch = "main" } };
+
+    public GitHubPullRequests PullRequests() => new(Client(), Harness);
+
+    public GitHubCommitChecks Checks() => new(Client(), Harness);
 
     /// <param name="address">Relative to the repository. For the answer to a change it starts with the method.</param>
     public void Put(string address, params object[] content) => _site.Put(address, content);
@@ -34,4 +33,7 @@ internal sealed class FakedGitHub : IDisposable
     public void PutOne(string address, object content) => _site.Put(address, content);
 
     public void Dispose() => _site.Dispose();
+
+    private GitHubClient Client() =>
+        new(_site.Clients(), new GitHubSettings { ApiUrl = new Uri("https://api.github.example"), Token = "a-token" }, Harness);
 }

@@ -12,7 +12,7 @@ namespace GMForce.AI.Harness.Services.Runs.Stages;
 /// <summary>Decides whether the ticket can be implemented without asking anybody, how hard it is, and who does the later stages.</summary>
 public class EstimationStage(
     ITicketSource tickets,
-    IWorkspace workspace,
+    RunBranch branch,
     PatientAgent agent,
     AgentSelection selection,
     ITemplateLibrary templates,
@@ -28,31 +28,11 @@ public class EstimationStage(
         run.StartOver();
         await journal.Save(run, cancellationToken);
 
-        var worktree = await ReadyWorktree(run, cancellationToken);
+        var worktree = await branch.StartOver(run, cancellationToken);
         var estimator = selection.For(run);
         var answer = await agent.Ask(Question(run, ticket, worktree, estimator), cancellationToken);
         run.Spend(answer.SessionCost);
         return Judge(run, ticket, estimator.Name, (Estimate)answer.Content);
-    }
-
-    /// <summary>Unpublished work on an earlier text is thrown away. Published work stays, because its pull request is open.</summary>
-    private async Task<Worktree> ReadyWorktree(TicketRun run, CancellationToken cancellationToken)
-    {
-        if (!run.IsPublished)
-        {
-            await RefuseForeignBranch(run.State.Branch, cancellationToken);
-            await workspace.Remove(run.Id, run.State.Branch, cancellationToken);
-        }
-
-        return await workspace.Prepare(run.Id, run.State.Branch, cancellationToken);
-    }
-
-    private async Task RefuseForeignBranch(string branch, CancellationToken cancellationToken)
-    {
-        if (await workspace.IsPublished(branch, cancellationToken))
-        {
-            throw new RunFailedException($"The branch '{branch}' already exists in the remote repository. Merge or delete it, then retry.");
-        }
     }
 
     private AgentRequest Question(TicketRun run, Ticket ticket, Worktree worktree, AgentProfile estimator) =>

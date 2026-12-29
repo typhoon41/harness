@@ -5,19 +5,20 @@ using GMForce.AI.Harness.Domain.Exceptions;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Notices;
-using GMForce.AI.Harness.Services.Runs.Stages;
+using GMForce.AI.Harness.Services.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace GMForce.AI.Harness.Services.Runs;
 
 public partial class RunPipeline(
-    IEnumerable<IStage> stages,
+    CurrentStage stage,
     StageChain chain,
     IAllowance allowance,
     IWorkspace workspace,
     RunNotices notices,
     RunJournal journal,
     DecisionLog decisions,
+    HarnessSettings settings,
     TimeProvider clock,
     ILogger<RunPipeline> logger)
 {
@@ -57,12 +58,24 @@ public partial class RunPipeline(
     {
         using var labels = RunLabels.Begin(logger, run, run.State.Stage);
         await allowance.WaitUntilOpen(cancellationToken);
+        if (run.State.Wait is null)
+        {
+            LogStage(run.State.Stage, run.State.Round);
+        }
+
         run.Begin(clock.GetUtcNow());
-        LogStage(run.State.Stage, run.State.Round);
-        var outcome = await stages.Single(stage => stage.Name == run.State.Stage).Execute(run, cancellationToken);
-        decisions.Add(run, outcome.Decision);
+        var outcome = await stage.Execute(run, cancellationToken);
+        if (outcome.IsNewsFor(run))
+        {
+            decisions.Add(run, outcome.Decision);
+        }
+
         outcome.Apply(run, chain, clock.GetUtcNow());
         await journal.Save(run, cancellationToken);
+        if (run.State.Wait is not null)
+        {
+            await Task.Delay(settings.PollInterval, clock, cancellationToken);
+        }
     }
 
     private async Task Fail(TicketRun run, Exception exception, CancellationToken cancellationToken)

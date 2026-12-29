@@ -23,7 +23,6 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **Jira's token is confirmed before every search.** Jira answers a refused token with an empty search and `404`, which would
   look like "no tickets" and "ticket deleted".
 - **Settings that moved stop the start.** Ignoring an old flag setting would silently pick up nothing.
-- **The harness opens normal pull requests and never merges.** Only a person does that.
 - **Its own comments and the answers to them are no part of the ticket,** so an answer does not make the run start over. Any
   other new comment does, because it changes the ticket.
 
@@ -55,6 +54,25 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   agent compares the branch with the new text instead.
 - **Reviewers start a new session in every round** and get the open findings and the new commits. Reading a long session again
   would cost more than that.
+
+## Merge, deployment and test
+
+- **The harness merges only when `TestDeployment` is switched on.** This reverses the earlier rule that only a person merges: a
+  change nobody merges cannot be tested by an agent. Whoever wants to look first sets `Route` to `AwaitHumanMerge`.
+- **It merges the reviewed commit and no other.** GitHub gets the expected commit with the request and refuses any newer one. A
+  commit from somebody else makes the harness ask.
+- **A merge without a person needs at least one required check,** or the start stops. A review alone does not prove that the change
+  builds.
+- **The harness never deploys.** Your build server does that already, so the harness needs no access to it. It reads the named
+  check on the merge commit or a later one, because a build server may skip commits.
+- **A failed deployment is a question and no rework.** More often the environment is to blame than the change.
+- **Every look waits for the next `PollInterval`.** The container is reachable only from its own machine, so GitHub cannot call it.
+  A run that waits keeps its slot, because it goes on without anybody.
+- **After the merge the ticket's flag no longer matters.** Stopping quietly would leave a change on the base branch that perhaps
+  does not work. A run that then cannot go on fails with a comment.
+- **A failed test starts a new branch,** because the old one is merged. Its pull request describes only what is new.
+- **A merge gets a comment on the ticket only.** GitHub already tells everybody who watches the pull request.
+- **Nothing goes to production.** The harness only says when a change is ready.
 
 ## Claude Code
 
@@ -104,7 +122,7 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 - **The log store has a password although its port is local.** Generated code runs in the same network and could otherwise
   read, forge or flood the logs.
 - **The harness does not wait for the log store.** The daily files hold the same lines when the store is down.
-- **There is no test environment.** A second running harness would compete for the same tickets.
+- **The harness itself has no test environment.** A second running harness would compete for the same tickets.
 - **Settings lists live only in `Configuration/harness.json`.** .NET merges two lists entry by entry.
 - **`docker-compose.yaml` is generated** from the Aspire host, the single definition of the container. CI compares them.
 - **Unexpected errors are only logged.** GMForce.Bricks mails them to a developer and logs a second error when no mail

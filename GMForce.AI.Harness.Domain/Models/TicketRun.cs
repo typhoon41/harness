@@ -28,12 +28,12 @@ public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
 
     public void Begin(DateTimeOffset now) => Change(State with { Condition = new InProgress(), StartedAt = State.StartedAt ?? now });
 
-    public void Enter(string stage) => Change(State with { Stage = stage });
+    public void Enter(string stage) => Change(State with { Stage = stage, Wait = null });
 
     /// <summary>Goes back to the first stage, because the ticket is not the one that was estimated.</summary>
-    public void Restart(string firstStage) => Change(State with { Stage = firstStage, Round = State.Round + 1 });
+    public void Restart(string firstStage) => Change(State with { Stage = firstStage, Round = State.Round + 1, Wait = null });
 
-    public void Ask(Question question) => Change(State with { Condition = new WaitingForHuman(), Question = question });
+    public void Ask(Question question) => Change(State with { Condition = new WaitingForHuman(), Question = question, Wait = null });
 
     /// <summary>Ends the waiting. The run goes on with the stage as soon as there is a free slot.</summary>
     /// <param name="feedback">What the person wants changed or considered.</param>
@@ -41,7 +41,7 @@ public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
     {
         Rework(stage, feedback);
         StopWaiting();
-        Change(State with { Reviews = State.Reviews.WithAnswer(answer) });
+        Change(State with { Reviews = State.Reviews.WithAnswer(answer), FailedTests = 0 });
     }
 
     /// <summary>Lets the stage that asked look at the ticket again, because the question may no longer matter.</summary>
@@ -85,7 +85,7 @@ public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
         return result;
     }
 
-    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now, Question = null });
+    private void Finish(TicketRunState next, DateTimeOffset now) => Change(next with { FinishedAt = now, Question = null, Wait = null });
 
     private void Change(TicketRunState next)
     {

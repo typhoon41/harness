@@ -42,7 +42,15 @@ public class CodingPrompt(ITemplateLibrary templates, AgentSelection selection, 
     private string Again(string template, string name, string reason, TicketRun run, string assignment) =>
         templates.Render(template, new Dictionary<string, string> { [name] = reason, ["history"] = History(run), ["prompt"] = assignment });
 
-    private string History(TicketRun run) => run.State.PublishedCommit is { } commit
-        ? templates.Render("history-published", new Dictionary<string, string> { ["commit"] = commit })
-        : templates.Render("history-unpublished", new Dictionary<string, string>());
+    private string History(TicketRun run)
+    {
+        if (run.State.PublishedCommit is { } commit)
+        {
+            return templates.Render("history-published", new Dictionary<string, string> { ["commit"] = commit });
+        }
+
+        return run.State.Merged is [.., var merged]
+            ? templates.Render("history-merged", new Dictionary<string, string> { ["commit"] = merged.Commit })
+            : templates.Render("history-unpublished", new Dictionary<string, string>());
+    }
 }

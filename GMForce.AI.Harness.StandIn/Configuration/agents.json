@@ -28,7 +28,7 @@
     "Coding": {
       "Agents": [ "thorough", "quick", "foreign" ],
       "Humans": [ "owner" ],
-      "Tools": [ "Read(./**)", "Edit(./**)", "Bash(git add *)", "Bash(git commit *)" ]
+      "Tools": [ "Read(./**)", "Edit(./**)", "Bash(git add *)", "Bash(git commit *)", "Bash(git restore *)" ]
     },
     "Review": {
       "Agents": [ "thorough", "foreign" ],
@@ -36,6 +36,21 @@
       "Reviewers": 1,
       "MaximumRounds": 3,
       "Tools": [ "Read(./**)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)" ]
+    },
+    "TestDeployment": {
+      "Humans": [ "owner" ],
+      "RequiredChecks": [ "Build" ],
+      "DeployedCheck": "Deploy to test"
+    },
+    "Testing": {
+      "Agents": [ "quick" ],
+      "Humans": [ "owner" ],
+      "Url": "http://stand-in:8080/test-environment/",
+      "MaximumRounds": 2,
+      "Tools": [ "Read(./**)", "Bash(curl *)" ]
+    },
+    "ProductionNotice": {
+      "Humans": [ "owner" ]
     }
   }
 }

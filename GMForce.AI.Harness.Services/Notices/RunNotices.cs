@@ -1,3 +1,4 @@
+using GMForce.AI.Harness.Agents;
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 
@@ -20,6 +21,22 @@ public class RunNotices(ITemplateLibrary templates, TimeProvider clock)
     [
         On(PullRequestChannel.ChannelName, run, "ready-to-merge", new Dictionary<string, string>()),
         OnTicket(run, "completed", new Dictionary<string, string> { ["url"] = pullRequest.AbsoluteUri })
+    ];
+
+    /// <summary>Only on the ticket, because everybody who watches the pull request is told about the merge anyway.</summary>
+    public Notice Merged(TicketRun run, Uri pullRequest, string commit) =>
+        OnTicket(run, "merged", new Dictionary<string, string> { ["url"] = pullRequest.AbsoluteUri, ["commit"] = commit });
+
+    public IReadOnlyList<Notice> ReadyForProduction(TicketRun run, IReadOnlyList<Person> people) =>
+    [
+        On(PullRequestChannel.ChannelName, run, "ready-for-production", new Dictionary<string, string>
+        {
+            ["people"] = string.Join(" ", people.Select(person => $"@{person.GitHub}"))
+        }),
+        OnTicket(run, "ready-for-production", new Dictionary<string, string>
+        {
+            ["people"] = string.Join(", ", people.Select(person => person.Name))
+        })
     ];
 
     /// <summary>Brings the pull request's description up to date. It has no text, because the description is written at delivery.</summary>

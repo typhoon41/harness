@@ -1,25 +1,24 @@
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Services.Decisions;
 using GMForce.AI.Harness.Services.Notices;
+using GMForce.AI.Harness.Services.Runs.Delivery;
 using GMForce.AI.Harness.Services.Runs.Outcomes;
 
 namespace GMForce.AI.Harness.Services.Runs.Stages;
 
-/// <summary>Tells people that the accepted change waits for them to merge it.</summary>
-public class HandoverStage(RunNotices notices) : IStage
+/// <summary>The end of every run. When the harness does not merge, people are told that the accepted change waits for them.</summary>
+public class HandoverStage(IPullRequests pullRequests, Patience patience, RunNotices notices) : PullRequestStage(pullRequests, patience, notices)
 {
     public const string StageName = "Handover";
+    private readonly RunNotices _notices = notices;
 
-    public string Name => StageName;
+    public override string Name => StageName;
 
-    public Task<StageOutcome> Execute(TicketRun run, CancellationToken cancellationToken)
+    protected override Task<StageOutcome> WorkOnOpen(TicketRun run, Uri address, PullRequestStatus status, CancellationToken cancellationToken)
     {
-        if (run.State.PullRequestUrl is not { } address)
-        {
-            throw new InvalidOperationException($"Run {run.Id} is handed over without a pull request.");
-        }
-
-        foreach (var notice in notices.ReadyToMerge(run, address))
+        ArgumentNullException.ThrowIfNull(run);
+        foreach (var notice in _notices.ReadyToMerge(run, address))
         {
             run.Owe(notice);
         }

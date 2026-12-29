@@ -16,5 +16,6 @@ public class GitHubModule(SettingsReader settings) : Module
         _ = builder.RegisterInstance(new GitCredential(TokenUser, _settings.Token));
         builder.SingleSelfRegistration<GitHubClient>();
         builder.DefaultInterfaceRegistration<GitHubPullRequests>();
+        builder.DefaultInterfaceRegistration<GitHubCommitChecks>();
     }
 }

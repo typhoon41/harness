@@ -20,8 +20,8 @@ public class ReviewText(ITemplateLibrary templates)
         round.Reply is { } reply ? templates.Render("Comments/reply", new Dictionary<string, string> { ["reply"] = reply }) : "");
 
     /// <summary>What the coding agent has to consider after a person has answered.</summary>
-    public string Feedback(ReviewHistory reviews, PersonAnswer answer) =>
-        Paragraphs(reviews.Latest() is { } latest ? Findings(latest) : "", Render(answer));
+    public string Feedback(Question question, ReviewHistory reviews, PersonAnswer answer) =>
+        Paragraphs(question.Reason, reviews.Latest() is { } latest ? Findings(latest) : "", Render(answer));
 
     /// <summary>The pull request's description, with the newest rounds below it.</summary>
     public string Description(TicketRunState state, PullRequestDraft draft)
