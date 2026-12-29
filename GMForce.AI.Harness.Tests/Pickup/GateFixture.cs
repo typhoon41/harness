@@ -78,7 +78,7 @@ internal sealed class GateFixture
         await harness.TakeFlagged();
 
         var lines = await harness.LogLines("decisions");
-        Assert.That(lines.Single(), Does.Contain("harness: take no other ticket for now")
+        Assert.That(lines.Single(), Does.Contain("stage=Pickup round= agent= | harness: take no other ticket for now")
             .And.Contain("No place is free, because at most 1 tickets are in progress at the same time.")
             .And.Contain("2 tickets wait for a person. New ones follow when fewer than 1 do."));
     }

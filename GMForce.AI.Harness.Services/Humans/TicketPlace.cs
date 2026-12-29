@@ -12,7 +12,7 @@ public class TicketPlace(ITicketSource tickets, RunNotices notices, AnswerRemind
 
     public IReadOnlyList<Notice> Pose(TicketRun run, string reason, IReadOnlyList<Person> wanted) =>
     [
-        notices.On(TicketChannel.ChannelName, run, "question-on-ticket", new Dictionary<string, string>
+        notices.Question(TicketChannel.ChannelName, run, "question-on-ticket", new Dictionary<string, string>
         {
             ["people"] = string.Join(", ", wanted.Select(person => person.Name)),
             ["reason"] = PageText.Of(reason),

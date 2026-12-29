@@ -26,13 +26,17 @@ public class TicketPickup(
     public async Task TakeNext(CancellationToken cancellationToken)
     {
         var load = await Observe(cancellationToken);
-        if (gates.AreOpen(load)
-            && await candidates.Read(cancellationToken) is { Count: > 0 } found
-            && await chooser.Choose(found, load.Runs, cancellationToken) is { } picked)
+        if (!gates.AreOpen(load) || await candidates.Read(cancellationToken) is not { Count: > 0 } found)
+        {
+            return;
+        }
+
+        if (await chooser.Choose(found, load.Runs, cancellationToken) is { } picked)
         {
             Take(picked);
-            _ = await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+
+        _ = await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<Workload> Observe(CancellationToken cancellationToken)

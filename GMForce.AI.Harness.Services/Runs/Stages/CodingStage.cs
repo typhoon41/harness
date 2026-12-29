@@ -60,7 +60,7 @@ public partial class CodingStage(
         var changes = await workspace.Collect(worktree, cancellationToken);
         if (await inspection.Problems(run, changes, pullRequest, worktree, cancellationToken) is { } problems)
         {
-            LogProblems(problems);
+            LogProblems(coder, problems);
             return run.CanRepair(settings.Claude.MaximumRepairRounds)
                 ? new Repair(problems)
                 : throw new RunFailedException($"The change still has problems after {run.State.RepairRounds} repair rounds.\n\n{problems}");
@@ -71,6 +71,6 @@ public partial class CodingStage(
         return new Advance(new Decision(Decision.Harness, "the change may be published", $"Every check passed for commit {changes.Head}."));
     }
 
-    [LoggerMessage(LogLevel.Information, "The change has problems:\n{Problems}")]
-    private partial void LogProblems(string problems);
+    [LoggerMessage(LogLevel.Information, "The change of {Agent} has problems:\n{Problems}")]
+    private partial void LogProblems(string agent, string problems);
 }

@@ -16,14 +16,14 @@ public class PullRequestPlace(IPullRequests pullRequests, RunNotices notices, Re
 
     public IReadOnlyList<Notice> Pose(TicketRun run, string reason, IReadOnlyList<Person> wanted) =>
     [
-        notices.On(PullRequestChannel.ChannelName, run, "question-on-pull-request", new Dictionary<string, string>
+        notices.Question(PullRequestChannel.ChannelName, run, "question-on-pull-request", new Dictionary<string, string>
         {
             ["people"] = string.Join(" ", wanted.Select(person => $"@{person.GitHub}")),
             ["reason"] = PageText.Of(reason, LongestReason),
             ["findings"] = run.State.Reviews.Latest() is { } latest ? PageText.Of(texts.Findings(latest)) : "",
             ["reminder"] = reminder.Text()
         }),
-        notices.On(TicketChannel.ChannelName, run, "question-elsewhere", new Dictionary<string, string>
+        notices.Question(TicketChannel.ChannelName, run, "question-elsewhere", new Dictionary<string, string>
         {
             ["url"] = AddressOf(run).AbsoluteUri,
             ["reminder"] = reminder.Text()
