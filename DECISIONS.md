@@ -73,6 +73,9 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
   A run that waits keeps its slot, because it goes on without anybody.
 - **After the merge the ticket's flag no longer matters.** Stopping quietly would leave a change on the base branch that perhaps
   does not work. A run that then cannot go on fails with a comment.
+- **A ticket edited after the merge does not start the run over.** Every comment changes the text, and without a new demand the
+  coding agent would have nothing to commit, so the run would fail. The testing agent gets the current text instead. What it
+  misses goes back to coding, and there the new text is estimated first.
 - **A failed test starts a new branch,** because the old one is merged. Its pull request describes only what is new.
 - **A merge gets a comment on the ticket only.** GitHub already tells everybody who watches the pull request.
 - **Nothing goes to production.** The harness only says when a change is ready.

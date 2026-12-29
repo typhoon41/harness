@@ -24,7 +24,8 @@ answered.
   after the merge it no longer matters, because the change is then in the base branch.
 - It never pushes a change that fails a check: commit convention, ticket reference, forbidden texts, protected paths,
   uncommitted files, or one of your verification commands. The agent gets a limited number of rounds to repair it.
-- It never works on text nobody checked: an edited ticket is estimated again.
+- It never writes code for a text nobody checked: an edited ticket is estimated again. When you edit it after the merge, the
+  change is tested against the new text, and the estimate follows only if something is missing.
 - It never merges unless you [switch that on](#after-the-review). Then it merges only the reviewed commit, and only when your
   required checks are green.
 - It never brings anything to production.
