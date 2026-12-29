@@ -38,12 +38,12 @@ internal sealed class GuardrailFixture
     public async Task CheckEditedTicketAgain()
     {
         await using var harness = new RehearsedHarness(Settings);
-        _ = harness.Claude.Asked<ReadinessVerdict>().Invokes(() => harness.Put(Tickets.Edited)).Returns(ClaudeOutcomes.Ready);
+        _ = harness.Agent.Asked<Estimate>().Invokes(() => harness.Put(Tickets.Edited)).Returns(AgentOutcomes.Ready);
 
         await harness.Handle(Tickets.Flagged);
 
-        harness.Claude.Requests().Select(request => request.Answer.Name).ToArray()
-            .ShouldEqual([nameof(ReadinessVerdict), nameof(ReadinessVerdict), nameof(ImplementationReport)]);
+        harness.Agent.Requests().Select(request => request.Answer.Name).ToArray()
+            .ShouldEqual([nameof(Estimate), nameof(Estimate), nameof(ImplementationReport), nameof(ReviewReport)]);
     }
 
     [Test]
@@ -61,11 +61,11 @@ internal sealed class GuardrailFixture
     public async Task NameEveryGapInTheComment()
     {
         await using var harness = new RehearsedHarness(Settings);
-        harness.Claude.AnswerOnce<ReadinessVerdict>(ClaudeOutcomes.NotReady);
+        harness.Agent.AnswerOnce<Estimate>(AgentOutcomes.NotReady);
 
         await harness.Handle(Tickets.Flagged);
 
-        Assert.That(harness.Tickets.Comments().Single(), Does.Contain(ClaudeOutcomes.Gap.What)
-            .And.Contain(ClaudeOutcomes.Gap.Why).And.Contain(ClaudeOutcomes.Gap.Suggestion));
+        Assert.That(harness.Tickets.Comments().Single(), Does.Contain(AgentOutcomes.Gap.What)
+            .And.Contain(AgentOutcomes.Gap.Why).And.Contain(AgentOutcomes.Gap.Suggestion));
     }
 }

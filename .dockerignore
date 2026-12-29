@@ -9,6 +9,7 @@
 **/.env*
 .claude
 .scratch
+Configuration/agents.json
 Configuration/harness.json
 data
 logs

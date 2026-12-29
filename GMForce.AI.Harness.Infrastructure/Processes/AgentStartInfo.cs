@@ -20,7 +20,8 @@ public class AgentStartInfo(WorkplaceSettings settings, HarnessSettings harness)
 
     public ProcessStartInfo For(AgentCommand command)
     {
-        string[] words = [.. settings.Launcher(), .. command.Words];
+        var account = command.Account ?? settings.Agent();
+        string[] words = [.. account.Launcher, .. command.Words];
         var result = new ProcessStartInfo(words[0], words[1..])
         {
             WorkingDirectory = command.Folder,
@@ -28,11 +29,11 @@ public class AgentStartInfo(WorkplaceSettings settings, HarnessSettings harness)
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        Fill(result.Environment, command);
+        Fill(result.Environment, command, account);
         return result;
     }
 
-    private void Fill(IDictionary<string, string?> environment, AgentCommand command)
+    private void Fill(IDictionary<string, string?> environment, AgentCommand command, Account account)
     {
         var allowed = settings.Variables().Where(environment.ContainsKey).ToDictionary(name => name, name => environment[name]);
         environment.Clear();
@@ -40,8 +41,8 @@ public class AgentStartInfo(WorkplaceSettings settings, HarnessSettings harness)
         {
             environment[name] = value;
         }
-        environment["HOME"] = settings.AgentHome;
-        environment[RunVariable] = command.RunId.ToString("N");
+        environment["HOME"] = account.Home;
+        environment[RunVariable] = command.Mark.ToString("N");
         environment["GIT_AUTHOR_NAME"] = environment["GIT_COMMITTER_NAME"] = harness.Repository.AuthorName;
         environment["GIT_AUTHOR_EMAIL"] = environment["GIT_COMMITTER_EMAIL"] = harness.Repository.AuthorEmail;
         foreach (var (name, value) in Fixed.Concat(command.Variables))

@@ -6,15 +6,20 @@ namespace GMForce.AI.Harness.Tests.Host;
 
 internal static class FakedTickets
 {
-    /// <summary>Returns the board's unflagged tickets too, so the tests prove that the harness checks the flag itself.</summary>
+    /// <summary>
+    /// Returns the board's unflagged tickets too, so the tests prove that the harness checks the flag itself. Priorities are numbers,
+    /// and 1 is the most urgent.
+    /// </summary>
     public static ITicketSource On(ConcurrentDictionary<string, Ticket> board)
     {
         var result = A.Fake<ITicketSource>();
-        _ = A.CallTo(() => result.Flagged(A<CancellationToken>._)).ReturnsLazily(IReadOnlyList<Ticket> () => [.. board.Values]);
+        _ = A.CallTo(() => result.Flagged(A<CancellationToken>._)).ReturnsLazily(IReadOnlyList<Ticket> () =>
+            [.. board.Values.OrderBy(ticket => ticket.Priority, StringComparer.Ordinal).ThenBy(ticket => ticket.Identity.Id, StringComparer.Ordinal)]);
         _ = A.CallTo(() => result.Find(A<string>._, A<CancellationToken>._))
             .ReturnsLazily((string ticketId, CancellationToken _) => board.GetValueOrDefault(ticketId));
         _ = A.CallTo(() => result.RemoveFlag(A<string>._, A<CancellationToken>._))
             .Invokes((string ticketId, CancellationToken _) => board[ticketId] = board[ticketId] with { IsFlagged = false });
+        result.Answer();
         return result;
     }
 
@@ -22,11 +27,8 @@ internal static class FakedTickets
         _ = A.CallTo(() => tickets.RemoveFlag(A<string>._, A<CancellationToken>._))
             .ThrowsAsync(new HttpRequestException("The board is unreachable.")).Once();
 
-    /// <summary>The posted comments. Like the real board it keeps one per key, the latest.</summary>
-    public static string[] Comments(this ITicketSource tickets) =>
-    [
-        .. tickets.CallsTo(nameof(ITicketSource.Comment))
-            .GroupBy(call => (call.Arguments[0], call.Arguments[1]))
-            .Select(calls => $"{calls.Last().Arguments[2]}")
-    ];
+    /// <summary>Somebody answers the question on the ticket.</summary>
+    public static void Answer(this ITicketSource tickets, params IReadOnlyList<Remark> remarks) =>
+        _ = A.CallTo(() => tickets.RemarksAfter(A<string>._, A<string>._, A<CancellationToken>._))
+            .ReturnsLazily((string _, string key, CancellationToken _) => tickets.HasComment(key) ? remarks : []);
 }

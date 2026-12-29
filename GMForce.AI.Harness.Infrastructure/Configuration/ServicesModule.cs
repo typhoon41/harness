@@ -1,10 +1,11 @@
-﻿using Autofac;
+using Autofac;
 using GMForce.AI.Harness.Infrastructure.Templates;
+using GMForce.AI.Harness.Services.Decisions;
+using GMForce.AI.Harness.Services.Notices;
 using GMForce.AI.Harness.Services.Runs;
-using GMForce.AI.Harness.Services.Runs.Steps;
+using GMForce.AI.Harness.Services.Runs.Stages;
 using GMForce.AI.Harness.Services.Scheduling;
 using GMForce.AI.Harness.Services.Settings;
-using GMForce.AI.Harness.Services.Usage;
 using GMForce.Bricks.Initialization.Injection;
 
 namespace GMForce.AI.Harness.Infrastructure.Configuration;
@@ -20,27 +21,29 @@ public class ServicesModule(SettingsReader settings) : Module
         _ = builder.RegisterInstance(_templates);
         _ = builder.RegisterInstance(TimeProvider.System);
         builder.SingleInterfaceRegistration<TemplateLibrary>();
+        builder.SingleSelfRegistration<DecisionLog>();
         RegisterRuns(builder);
         RegisterScheduling(builder);
     }
 
     private static void RegisterRuns(ContainerBuilder builder)
     {
-        builder.RegisterSelfLifetimeScope<FlagGuard>();
         builder.RegisterSelfLifetimeScope<RunJournal>();
-        builder.RegisterSelfLifetimeScope<RunNotices>();
+        builder.RegisterSelfLifetimeScope<AgentSelection>();
+        builder.RegisterSelfLifetimeScope<CurrentStage>();
         builder.RegisterSelfLifetimeScope<RunPipeline>();
-        builder.RegisterSelfLifetimeScope<UsageGate>();
-        builder.RegisterSelfLifetimeScope<PatientClaude>();
+        builder.RegisterSelfLifetimeScope<RunBranch>();
         builder.RegisterSelfLifetimeScope<ChangeInspection>();
-        builder.RegisterSelfLifetimeScope<ImplementationSession>();
-        builder.RegisterAllImplementationsIn(typeof(IRunStep).Assembly, typeof(IRunStep));
+        builder.RegisterSelfLifetimeScope<CodingPrompt>();
+        builder.RegisterSelfLifetimeScope<CodingSession>();
+        builder.RegisterAllImplementationsIn(typeof(IStage).Assembly, typeof(IStage));
     }
 
     private static void RegisterScheduling(ContainerBuilder builder)
     {
-        builder.RegisterSelfLifetimeScope<TicketIntake>();
+        builder.RegisterSelfLifetimeScope<RunNotices>();
         builder.RegisterSelfLifetimeScope<NoticeDelivery>();
+        builder.RegisterAllImplementationsIn(typeof(INoticeChannel).Assembly, typeof(INoticeChannel));
         builder.DefaultInterfaceRegistration<RunControl>();
         builder.SingleSelfRegistration<OrchestratorCondition>();
         builder.SingleSelfRegistration<RunScheduler>();

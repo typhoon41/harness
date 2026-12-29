@@ -1,10 +1,13 @@
-﻿using GMForce.AI.Harness.Tests.Host;
+﻿using GMForce.AI.Harness.Domain.Models;
+using GMForce.AI.Harness.Tests.Host;
 
 namespace GMForce.AI.Harness.Tests.Jira;
 
 internal sealed class JiraTicketSourceFixture
 {
-    private const string Search = "search/jql?jql=project%20%3D%20%22PROJ%22%20AND%20labels%20%3D%20%22Agent-Ready%22%20ORDER%20BY%20created%20ASC";
+    /// <remarks>Jira sorts the tickets: the most urgent first, then the oldest.</remarks>
+    private const string Search =
+        "search/jql?jql=project%20%3D%20%22PROJ%22%20AND%20labels%20%3D%20%22Agent-Ready%22%20ORDER%20BY%20priority%20DESC%2C%20created%20ASC";
 
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 
@@ -104,5 +107,25 @@ internal sealed class JiraTicketSourceFixture
         await jira.Tickets().Comment("PROJ-7", "run-1", "Done.", Cancellation);
 
         Assert.That(jira.Changes, Is.Empty);
+    }
+
+    [Test]
+    public async Task ReadAnswerWithAccount()
+    {
+        using var jira = new FakedJira();
+        var owner = new { displayName = "Ana", accountId = "5b10" };
+        jira.Put("issue/PROJ-7/comment", new
+        {
+            total = 2,
+            comments = new[]
+            {
+                new { renderedBody = "<p>What now?</p><p>harness:run-1</p>", author = owner },
+                new { renderedBody = "<p>/approve</p>", author = owner }
+            }
+        });
+
+        var remarks = await jira.Tickets().RemarksAfter("PROJ-7", "run-1", Cancellation);
+
+        remarks.ToArray().ShouldEqual([new Remark("5b10", "/approve")]);
     }
 }

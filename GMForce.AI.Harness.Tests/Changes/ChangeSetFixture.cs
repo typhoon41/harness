@@ -17,6 +17,16 @@ internal sealed class ChangeSetFixture
         violations.ShouldEqual(data.Expected);
     }
 
+    /// <remarks>People have reviewed that commit, and pushing without it would need force.</remarks>
+    [Test]
+    public void RefuseRewrittenHistory()
+    {
+        var violations = ChangeSets.Rewritten.Violations(Rules, ChangeSets.Reference, ChangeSets.Head);
+
+        violations.ToArray().ShouldEqual(
+            [$"The published commit {ChangeSets.Head} is gone from the branch. Restore it and add commits after it."]);
+    }
+
     [Test]
     public void RefuseAnUnconventionalPullRequest()
     {

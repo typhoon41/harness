@@ -1,0 +1,56 @@
+{
+  "Marketplaces": [ "typhoon41/toolkit" ],
+  "Plugins": [ "conventions@toolkit" ],
+  "Agents": {
+    "estimator": { "Provider": "Claude", "Model": "claude-sonnet-5-5", "Effort": "medium", "GoodFor": "reading a ticket" },
+    "quick": { "Provider": "Claude", "Model": "claude-haiku-5-5", "Effort": "low", "GoodFor": "one new file" },
+    "thorough": { "Provider": "Claude", "Model": "claude-opus-5-5", "Effort": "high", "GoodFor": "everything else" },
+    "foreign": {
+      "Provider": "Codex",
+      "Model": "gpt-6-astra",
+      "Effort": "low",
+      "GoodFor": "a second opinion",
+      "Price": { "Input": 10, "CachedInput": 1, "Output": 50 }
+    }
+  },
+  "Humans": {
+    "owner": { "GitHub": "the-owner", "Tracker": "the-owner" }
+  },
+  "Stages": {
+    "Pickup": {
+      "Agents": [ "quick" ],
+      "Tools": [ "Read(./**)", "Bash(git log *)" ]
+    },
+    "Estimation": {
+      "Agents": [ "estimator" ],
+      "Tools": [ "Read(./**)", "Bash(git log *)" ]
+    },
+    "Coding": {
+      "Agents": [ "thorough", "quick", "foreign" ],
+      "Humans": [ "owner" ],
+      "Tools": [ "Read(./**)", "Edit(./**)", "Bash(git add *)", "Bash(git commit *)", "Bash(git restore *)" ]
+    },
+    "Review": {
+      "Agents": [ "thorough", "foreign" ],
+      "Humans": [ "owner" ],
+      "Reviewers": 1,
+      "MaximumRounds": 3,
+      "Tools": [ "Read(./**)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)" ]
+    },
+    "TestDeployment": {
+      "Humans": [ "owner" ],
+      "RequiredChecks": [ "Build" ],
+      "DeployedCheck": "Deploy to test"
+    },
+    "Testing": {
+      "Agents": [ "quick" ],
+      "Humans": [ "owner" ],
+      "Url": "http://stand-in:8080/test-environment/",
+      "MaximumRounds": 2,
+      "Tools": [ "Read(./**)", "Bash(curl *)" ]
+    },
+    "ProductionNotice": {
+      "Humans": [ "owner" ]
+    }
+  }
+}

@@ -15,12 +15,60 @@ partial class HarnessContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224231956_AddTracker";
+    public override string LastMigrationId => "20261229202416_AddDeclinedComparisons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
+
+        modelBuilder.Entity("GMForce.AI.Harness.Infrastructure.Persistence.DeclinedComparisons.DeclinedComparisonDto", b =>
+            {
+                b.Property<string>("Fingerprint")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Fingerprint");
+
+                b.ToTable("DeclinedComparisons");
+            });
+
+        modelBuilder.Entity("GMForce.AI.Harness.Infrastructure.Persistence.Notices.NoticeDto", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Channel")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("RemovesFlag")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TicketId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Tracker")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId");
+
+                b.ToTable("Notices");
+            });
 
         modelBuilder.Entity("GMForce.AI.Harness.Infrastructure.Persistence.TicketRuns.TicketRunDto", b =>
             {
@@ -33,9 +81,6 @@ partial class HarnessContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsFinished")
                     .HasColumnType("INTEGER");
 
-                b.Property<bool>("OwesNotice")
-                    .HasColumnType("INTEGER");
-
                 b.Property<string>("State")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -44,8 +89,9 @@ partial class HarnessContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<int>("Tracker")
-                    .HasColumnType("INTEGER");
+                b.Property<string>("Tracker")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 

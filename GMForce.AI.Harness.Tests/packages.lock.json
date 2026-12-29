@@ -636,23 +636,55 @@
           "Microsoft.IdentityModel.Tokens": "8.16.0"
         }
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "ne1843evDugl0md7Fjzy6QjJrzsjh46ZKbhf8GwBXb5f/gw97J4bxMs0NQKifDuThh/f0bZ0e62NPl1jzTuRqA=="
+      },
       "System.Security.Cryptography.ProtectedData": {
         "type": "Transitive",
         "resolved": "9.0.21",
         "contentHash": "zyXIA630BG8DQnWzzS6WATjnnzXdelvJaW9U/qajt+09JV7Xvu8YuvQdwLldmPF4W5jYS76811eGcDdXxGYmfw=="
       },
+      "gmforce.ai.harness.agents": {
+        "type": "Project"
+      },
       "gmforce.ai.harness.api": {
         "type": "Project",
         "dependencies": {
           "Autofac.Extensions.DependencyInjection": "[11.0.3, )",
+          "GMForce.AI.Harness.Claude": "[1.0.0, )",
+          "GMForce.AI.Harness.Codex": "[1.0.0, )",
+          "GMForce.AI.Harness.GitHub": "[1.0.0, )",
           "GMForce.AI.Harness.Infrastructure": "[1.0.0, )",
           "GMForce.Bricks": "[1.0.0, )"
+        }
+      },
+      "gmforce.ai.harness.claude": {
+        "type": "Project",
+        "dependencies": {
+          "GMForce.AI.Harness.Agents": "[1.0.0, )",
+          "GMForce.AI.Harness.Infrastructure": "[1.0.0, )"
+        }
+      },
+      "gmforce.ai.harness.codex": {
+        "type": "Project",
+        "dependencies": {
+          "GMForce.AI.Harness.Agents": "[1.0.0, )",
+          "GMForce.AI.Harness.Infrastructure": "[1.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
       "gmforce.ai.harness.domain": {
         "type": "Project",
         "dependencies": {
           "GMForce.NDDD": "[1.0.0, )"
+        }
+      },
+      "gmforce.ai.harness.github": {
+        "type": "Project",
+        "dependencies": {
+          "GMForce.AI.Harness.Infrastructure": "[1.0.0, )"
         }
       },
       "gmforce.ai.harness.infrastructure": {
@@ -664,12 +696,14 @@
           "GMForce.Bricks": "[1.0.0, )",
           "Markdig": "[1.6.0, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.1, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )"
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "Serilog.Sinks.Map": "[2.0.0, )"
         }
       },
       "gmforce.ai.harness.services": {
         "type": "Project",
         "dependencies": {
+          "GMForce.AI.Harness.Agents": "[1.0.0, )",
           "GMForce.AI.Harness.Domain": "[1.0.0, )"
         }
       },
@@ -745,6 +779,24 @@
         "dependencies": {
           "Microsoft.Extensions.Http.Diagnostics": "11.1.0",
           "Microsoft.Extensions.Resilience": "11.1.0"
+        }
+      },
+      "Serilog.Sinks.Map": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "bpfOs8W9r5AwZ65/7IHGDI8eBdd8FgUbLd8aCmaMNN4ZSkcHfXGUnPL+PO/wpGJzw/XQNMLx8tro5H7xf2uL1A==",
+        "dependencies": {
+          "Serilog": "4.0.0"
+        }
+      },
+      "Yarp.ReverseProxy": {
+        "type": "CentralTransitive",
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "gxtkN3a+9biu9V9Zd5NaTO6VZWXAnS2mhQ0R/VXmSPoTuiQNZsakKikrKpDtKxrL5nUYzbRsHtl40WNq+ZBKKg==",
+        "dependencies": {
+          "System.IO.Hashing": "8.0.0"
         }
       }
     }

@@ -20,6 +20,11 @@ public class WorkplaceSettings
     /// <summary>Put in front of every command of the agent to switch to its user. Empty runs commands as the harness's own user.</summary>
     public string AgentLauncher { get; init; } = "";
 
+    public string ReaderHome { get; init; } = "";
+
+    /// <summary>The same for the user that can read the agent's files but change none of them.</summary>
+    public string ReaderLauncher { get; init; } = "";
+
     /// <summary>Kills everything a run has started. Empty kills only the process tree the harness knows about.</summary>
     public string StopCommand { get; init; } = "";
 
@@ -30,7 +35,9 @@ public class WorkplaceSettings
 
     public TimeSpan CommandTimeout { get; init; }
 
-    public IReadOnlyList<string> Launcher() => Split(AgentLauncher);
+    public Account Agent() => new(AgentHome, Split(AgentLauncher));
+
+    public Account Reader() => new(ReaderHome, Split(ReaderLauncher));
 
     public IReadOnlyList<string> Variables() => Split(AgentVariables);
 

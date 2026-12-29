@@ -17,7 +17,9 @@ public class WorkspaceModule(SettingsReader settings) : Module
         builder.SingleSelfRegistration<AgentProcesses>();
         builder.SingleSelfRegistration<MirrorGit>();
         builder.SingleSelfRegistration<MirrorRepository>();
+        builder.SingleSelfRegistration<AgentGit>();
         builder.SingleSelfRegistration<AgentRepository>();
+        builder.SingleSelfRegistration<WorktreeHistory>();
         builder.DefaultInterfaceRegistration<GitWorkspace>();
     }
 }
