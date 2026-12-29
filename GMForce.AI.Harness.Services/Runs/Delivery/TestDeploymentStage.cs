@@ -15,7 +15,7 @@ public class TestDeploymentStage(ICommitChecks checks, Patience patience, HumanG
 {
     public const string StageName = "TestDeployment";
 
-    // Every commit costs two requests, so older ones are looked at only before a person is asked.
+    // Every commit costs two requests, so older ones are looked at only now and then, and before a person is asked.
     private const int NewestCommits = 10;
 
     private readonly Patience _patience = patience;
@@ -27,10 +27,10 @@ public class TestDeploymentStage(ICommitChecks checks, Patience patience, HumanG
         ArgumentNullException.ThrowIfNull(run);
         var merge = run.MergeCommit ?? throw new InvalidOperationException($"Run {run.Id} waits for a deployment without a merged change.");
         var later = await checks.CommitsAfter(merge, cancellationToken);
-        var deployments = await Reported([.. later.Take(NewestCommits), merge], cancellationToken);
-        var outcome = Judge(run, merge, deployments);
-        return outcome is AskHuman
-            ? Judge(run, merge, [.. deployments, .. await Reported(later.Skip(NewestCommits), cancellationToken)])
+        var newest = _patience.IsDueForThoroughLook(run) ? later : [.. later.Take(NewestCommits)];
+        var outcome = Judge(run, merge, await Reported([.. newest, merge], cancellationToken));
+        return outcome is AskHuman && newest.Count < later.Count
+            ? Judge(run, merge, await Reported([.. later, merge], cancellationToken))
             : outcome;
     }
 

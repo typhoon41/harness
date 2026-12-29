@@ -20,6 +20,7 @@ internal static class DeploymentSource
             yield return Row("it fails", new GuardrailData(Fail, Asked));
             yield return Row("a later commit repairs it", new GuardrailData(RepairWithLaterCommit, HandledTicket.Merged));
             yield return Row("many newer commits hide the one it deployed", new GuardrailData(HideDeployedCommit, HandledTicket.Merged));
+            yield return Row("many newer commits hide the one that repairs it", new GuardrailData(HideRepairingCommit, HandledTicket.Merged));
             yield return Row("it never says anything",
                 new GuardrailData(harness => harness.Checks.About(PullRequestStatuses.MergeCommit).Returns([]), Asked));
         }
@@ -44,12 +45,20 @@ internal static class DeploymentSource
     }
 
     /// <summary>Ten commits came after the deployed one, and the build server says nothing about any of them.</summary>
-    private static void HideDeployedCommit(RehearsedHarness harness)
+    public static void HideDeployedCommit(RehearsedHarness harness)
     {
         string[] newer = [.. Enumerable.Range(1, 10).Select(number => $"newer {number}")];
         _ = harness.Checks.About(PullRequestStatuses.MergeCommit).Returns([]);
         _ = A.CallTo(() => harness.Checks.ReportedFor(A<string>.That.Matches(commit => newer.Contains(commit)), A<CancellationToken>._)).Returns([]);
         AddCommits(harness, [.. newer, LaterCommit]);
+    }
+
+    /// <summary>The deployment of the merge has failed, and the one of the hidden commit takes a while.</summary>
+    private static void HideRepairingCommit(RehearsedHarness harness)
+    {
+        HideDeployedCommit(harness);
+        Fail(harness);
+        _ = harness.Checks.About(LaterCommit).Returns([CommitChecks.Running(CommitChecks.Deployment)]).Once();
     }
 
     private static void AddLaterCommit(RehearsedHarness harness) => AddCommits(harness, LaterCommit);
