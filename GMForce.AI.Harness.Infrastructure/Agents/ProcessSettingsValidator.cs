@@ -5,9 +5,7 @@ namespace GMForce.AI.Harness.Infrastructure.Agents;
 
 public class ProcessSettingsValidator : AbstractValidator<ProcessSettings>
 {
-    /// <param name="stages">The stages that need an agent.</param>
-    /// <param name="judgedStages">The stages that need an agent and somebody to ask.</param>
-    public ProcessSettingsValidator(IReadOnlyList<string> providers, IReadOnlyList<string> stages, IReadOnlyList<string> judgedStages)
+    public ProcessSettingsValidator(IReadOnlyList<string> providers, KnownStages stages)
     {
         _ = RuleFor(settings => settings.Agents)
             .Custom((agents, context) => CheckAll(new AgentSettingsValidator(providers), agents, "Agents", context));
@@ -16,11 +14,12 @@ public class ProcessSettingsValidator : AbstractValidator<ProcessSettings>
         _ = RuleFor(settings => settings.Stages).Custom((configured, context) =>
         {
             string[] agents = [.. context.InstanceToValidate.Agents.Keys];
-            CheckAll(new StageSettingsValidator(agents), Named(stages, configured), "Stages", context);
-            CheckAll(new JudgedStageValidator(agents, [.. context.InstanceToValidate.Humans.Keys]), Named(judgedStages, configured), "Stages", context);
-            foreach (var unknown in configured.Keys.Except(stages).Except(judgedStages))
+            string[] unattended = [.. stages.Unattended, .. stages.Optional.Where(configured.ContainsKey)];
+            CheckAll(new StageSettingsValidator(agents), Named(unattended, configured), "Stages", context);
+            CheckAll(new JudgedStageValidator(agents, [.. context.InstanceToValidate.Humans.Keys]), Named(stages.Judged, configured), "Stages", context);
+            foreach (var unknown in configured.Keys.Except(stages.All))
             {
-                context.AddFailure($"Stages.{unknown}", $"is no stage. There are these: {string.Join(", ", stages.Concat(judgedStages))}.");
+                context.AddFailure($"Stages.{unknown}", $"is no stage. There are these: {string.Join(", ", stages.All)}.");
             }
         });
     }

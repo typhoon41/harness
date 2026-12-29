@@ -5,7 +5,9 @@ namespace GMForce.AI.Harness.Tests.Jira;
 
 internal sealed class JiraTicketSourceFixture
 {
-    private const string Search = "search/jql?jql=project%20%3D%20%22PROJ%22%20AND%20labels%20%3D%20%22Agent-Ready%22%20ORDER%20BY%20created%20ASC";
+    /// <remarks>Jira sorts the tickets: the most urgent first, then the oldest.</remarks>
+    private const string Search =
+        "search/jql?jql=project%20%3D%20%22PROJ%22%20AND%20labels%20%3D%20%22Agent-Ready%22%20ORDER%20BY%20priority%20DESC%2C%20created%20ASC";
 
     private static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
 

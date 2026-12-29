@@ -6,6 +6,13 @@ Behavior that looks odd or incomplete but is intended. Change it only with a new
 
 - **Only the flag starts work.** The query filters on the tag and every fetched ticket is checked again, because board
   queries can lag. An empty flag setting stops the start, so it can never mean "take everything".
+- **Tickets are taken one by one.** The next one is compared with what the last one will touch, and only the estimate knows that.
+  Taking several at once would save minutes and cost conflicts.
+- **The limit for tickets that wait for a person closes above the number and opens below it.** With one number for both, every
+  answer would bring a new ticket and perhaps the next question. After a restart the limit counts as reached, because nobody
+  knows how it was before.
+- **An agent that fails to compare tickets has chosen none.** The harness asks again when something changes, instead of taking a
+  ticket that nobody compared.
 - **Not ready means one comment and no flag.** Flagging the ticket again is the only way back in. A verdict that is
   missing, invalid or lists a gap never counts as ready.
 - **An edited ticket is estimated again,** so an agent implements only text that was checked.

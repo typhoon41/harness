@@ -11,6 +11,7 @@ public class WorkItem(JsonElement content, AzureBoardsSettings settings, TicketS
     private const string TagsField = "System.Tags";
     private const string StateField = "System.State";
     private const string TitleField = "System.Title";
+    private const string PriorityField = "Microsoft.VSTS.Common.Priority";
 
     public string Id { get; } = content.GetProperty("id").GetInt32().ToString(CultureInfo.InvariantCulture);
 
@@ -27,7 +28,10 @@ public class WorkItem(JsonElement content, AzureBoardsSettings settings, TicketS
         .. settings.TextFields.Select(field => new TicketSection(field.Split('.')[^1], PlainText.Of(Field(field))))
             .Where(section => section.Text.Length > 0),
         .. comments.Sections()
-    ]);
+    ])
+    {
+        Priority = Field(PriorityField)
+    };
 
     private TicketIdentity Identity() => new(Id, settings.ReferencePattern.Replace("{id}", Id, StringComparison.Ordinal), Field(TitleField),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/{Uri.EscapeDataString(settings.Project)}/_workitems/edit/{Id}"))

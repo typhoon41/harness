@@ -1,4 +1,5 @@
 ﻿using GMForce.AI.Harness.Agents;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Tests.Host;
 using GMForce.AI.Harness.Tests.Usage.Sources;
@@ -59,6 +60,25 @@ internal sealed class UsagePauseFixture
         await Pass(restarted, work);
 
         (requestsDuringPause, restarted.Agent.Requests().Length).ShouldEqual((0, 3));
+    }
+
+    /// <remarks>Another run spends the allowance while this one is coding. Publishing needs no agent, but it waits like every stage.</remarks>
+    [Test]
+    public async Task HoldStageWithoutAgent()
+    {
+        await using var harness = new RehearsedHarness();
+        _ = harness.Agent.Asked<ImplementationReport>().ReturnsLazily(async () =>
+        {
+            await harness.SpendAllowance(TimeSpan.FromHours(3));
+            return AgentOutcomes.Finished;
+        });
+
+        var work = harness.Handle(Tickets.Flagged);
+        _ = await Task.WhenAny(work, Task.Delay(1_000, Cancellation));
+        var pushesDuringPause = harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length;
+        await Pass(harness, work);
+
+        (pushesDuringPause, harness.Workspace.CallsTo(nameof(IWorkspace.Push)).Length).ShouldEqual((0, 1));
     }
 
     /// <summary>The allowance runs out during the estimation and the harness is shut down before the reset.</summary>

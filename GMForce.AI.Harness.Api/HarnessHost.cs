@@ -53,6 +53,7 @@ internal static class HarnessHost
         ArgumentNullException.ThrowIfNull(builder);
         var settings = new SettingsReader(builder.Configuration);
         _ = container.RegisterModule(new ServicesModule(settings));
+        _ = container.RegisterModule<PickupModule>();
         _ = container.RegisterModule<ReviewModule>();
         _ = container.RegisterModule(new AgentsModule(settings, ClaudeClient.ProviderName));
         _ = container.RegisterModule(new WorkspaceModule(settings));

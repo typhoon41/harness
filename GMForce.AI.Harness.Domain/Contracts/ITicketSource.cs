@@ -5,7 +5,10 @@ namespace GMForce.AI.Harness.Domain.Contracts;
 /// <summary>Where tickets come from. A new source implements this and registers itself in its own Autofac module.</summary>
 public interface ITicketSource
 {
-    /// <summary>Open tickets that carry the flag, oldest first. A ticket without the flag must never be returned.</summary>
+    /// <summary>
+    /// Open tickets that carry the flag: the most urgent first, and the oldest first among those that are equally urgent. A ticket
+    /// without the flag must never be returned.
+    /// </summary>
     Task<IReadOnlyList<Ticket>> Flagged(CancellationToken cancellationToken);
 
     Task<Ticket?> Find(string ticketId, CancellationToken cancellationToken);

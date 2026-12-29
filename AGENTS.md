@@ -33,7 +33,7 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 |---|---|
 | `GMForce.AI.Harness.Domain` | Models with the rules (`TicketRun`, `ChangeSet`, `UsagePause`) and the contracts |
 | `GMForce.AI.Harness.Agents` | The catalogue from `agents.json`, and what every agent has in common: requests, answers, sessions. Knows no provider and no other project |
-| `GMForce.AI.Harness.Services` | Polling, the run's stages (`Runs/Stages`), their outcomes, reviews (`Runs/Reviews`), questions to people (`Humans`), messages (`Notices`), the choice of agents, the decision log, guardrails, the usage pause |
+| `GMForce.AI.Harness.Services` | Polling, which ticket is taken and when (`Pickup`), the run's stages (`Runs/Stages`), their outcomes, reviews (`Runs/Reviews`), questions to people (`Humans`), messages (`Notices`), the choice of agents, the decision log, guardrails, the usage pause |
 | `GMForce.AI.Harness.Claude` | Claude Code as an agent |
 | `GMForce.AI.Harness.GitHub` | Pull requests on GitHub, and what people write on them |
 | `GMForce.AI.Harness.Infrastructure` | git, Azure Boards, Jira, SQLite, settings; one Autofac module each |
@@ -52,8 +52,9 @@ With `KEEP_CONTAINERS=1` it stays up, with the status page on <http://localhost:
 - Whatever the agent printed goes to the log through `LogContent`, which hides the Claude token and splits long content.
 - The harness runs git only through `MirrorGit`, never in a folder the agent can write to.
 - No enumerations, neither `enum` nor `Enumeration<T>`: a kind that behaves differently is a class of its own, found by its
-  name. A stage, an outcome, a run condition, a ticket tracker, a reason to ask a person (`IEscalationRule`), a kind of answer
-  (`IAnswerKind`) and a page for messages (`INoticeChannel`) are each added as a new class.
+  name. A stage, an outcome, a run condition, a ticket tracker, a reason to take no ticket (`IPickupGate`), a reason to ask a
+  person (`IEscalationRule`), a kind of answer (`IAnswerKind`) and a page for messages (`INoticeChannel`) are each added as a
+  new class.
 - The harness tells people something only by owing a `Notice`, which is delivered after the run is saved and once at most.
 - Text of an agent goes through `PageText` before it reaches a page people read.
 - Every decision goes to `DecisionLog`. A stage's outcome carries its own; one that is made elsewhere is added there.

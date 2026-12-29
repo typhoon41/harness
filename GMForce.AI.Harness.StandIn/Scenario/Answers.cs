@@ -33,6 +33,14 @@ internal static class Answers
 
     public static JsonObject GivenUp(string humanReason) => Report(false, "Nothing was changed.", "", "", humanReason);
 
+    /// <param name="skipped">The tickets that have to wait although they are more urgent.</param>
+    public static JsonObject Picked(string ticket, IEnumerable<string> skipped) => Tool(AnswerTool, new JsonObject
+    {
+        ["ticket"] = ticket,
+        ["reason"] = "Rehearsed choice.",
+        ["skipped"] = new JsonArray([.. skipped.Select(reference => new JsonObject { ["ticket"] = reference, ["reason"] = "Rehearsed conflict." })])
+    });
+
     /// <param name="finding">What has to change, or null when the change is accepted.</param>
     /// <param name="humanReason">What a person has to decide. Empty when nobody is needed.</param>
     public static JsonObject Reviewed(string? finding = null, string humanReason = "") => Tool(AnswerTool, new JsonObject

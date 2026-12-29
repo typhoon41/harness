@@ -136,7 +136,7 @@ internal sealed class RunLifeFixture
         var answer = new TaskCompletionSource<AgentOutcome>();
         _ = harness.Agent.Asked<Estimate>().ReturnsLazily(() => answer.Task);
         Enumerable.Range(1, 5).Select(Tickets.Numbered).ToList().ForEach(harness.Put);
-        await harness.TakeFlagged();
+        await harness.Store(Enumerable.Range(1, 5).Select(TicketRuns.Taken));
 
         var waiting = await FillTwice(harness);
         answer.SetResult(AgentOutcomes.Ready);

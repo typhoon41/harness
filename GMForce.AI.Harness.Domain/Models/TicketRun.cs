@@ -16,6 +16,9 @@ public partial class TicketRun(Guid id, TicketRunState state) : Entity<Guid>(id)
     /// <summary>False when the run is over, or when only a person can move it.</summary>
     public bool IsWorkable => !IsFinished && !State.Condition.IsWaitingForHuman;
 
+    /// <summary>False while nobody knows yet what the ticket will touch.</summary>
+    public bool IsEstimated => State.Fingerprint is not null;
+
     public bool IsPublished => State.PublishedCommit is not null;
 
     public decimal Cost => State.EarlierCost + State.SessionCost;

@@ -31,6 +31,9 @@ internal sealed class IssueFixture
                 new TicketSection("Acceptance Criteria", "It is blue."),
                 new TicketSection("Risk", "Low"),
                 new TicketSection("Comment by Somebody", "Agreed.")
-            ]));
+            ])
+        {
+            Priority = "High"
+        });
     }
 }

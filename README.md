@@ -24,7 +24,23 @@ answered.
 - It never merges. You do, after the agents have reviewed the pull request.
 - It never rewrites a commit that people could already see. Rework adds commits to the pull request.
 
-When the Claude allowance is spent, all runs wait for the reset and then continue their sessions, also after a restart.
+When the Claude allowance is spent, whether for five hours or for the week, everything stops: no agent starts, no run goes on
+and no ticket is taken. All of it continues by itself after the reset, in the same sessions, also after a restart. Your answers
+are still read meanwhile.
+
+## Which ticket is next
+
+Only flagged tickets are ever taken, one at a time. If there is none, the harness waits for one. It takes the most urgent one,
+by the ticket's priority and then by its age. While other work is unfinished, a cheap agent compares the ready tickets with it
+and passes over those that would end in a serious conflict. It is asked again only when a ticket or the work has changed.
+
+With `MaximumParallelRuns` at 3, no other ticket is taken while
+
+- 3 tickets are in progress. One that waits for you is not in progress, but as soon as you answer, it comes before any new one;
+- more than 3 tickets wait for you, and from then on until fewer than 3 do. So at most 6 tickets are ever unfinished;
+- the last ticket is not estimated yet, because only then is it known what it touches.
+
+The log says why a ticket has to wait: search for `Log:=Decisions Stage:=Pickup`.
 
 ## When you are asked
 
@@ -88,7 +104,7 @@ and is named in the log. Values are never printed.
 
 | Setting | Meaning |
 |---|---|
-| `MaximumParallelRuns` | Tickets worked on at the same time |
+| `MaximumParallelRuns` | Tickets worked on at the same time, and the limit for [those that wait for you](#which-ticket-is-next). Default 3. All of them build in one container with 6 GB, so lower it or raise `Memory` in `GMForce.AI.Harness.Host/ServiceContainer.cs` for large projects |
 | `Claude:MaximumRepairRounds` | How often an agent may repair a change that failed a check |
 | `Tickets:Source` | `AzureBoards` or `Jira`. [How to switch](docs/ticket-sources.md) |
 | `Tickets:ReadyLabel` | The label or tag that flags a ticket |
@@ -108,6 +124,7 @@ this file and `MaximumParallelRuns`, then restart. The harness itself knows no m
 |---|---|
 | `Marketplaces`, `Plugins` | The plugins every agent gets in every stage. A missing one stops the start. An agent loads their rules when it needs them |
 | `Agents:<name>` | `Provider` (`Claude`), `Model`, `Effort`, and `GoodFor`: which tickets are worth its price. An agent is chosen by this text |
+| `Stages:Pickup` | Compares the ready tickets with the work in progress. Without this stage, the most urgent ticket is taken unseen |
 | `Stages:Estimation` | Reads the ticket, rates it from 1 to 10 and chooses an agent for each later stage |
 | `Stages:Coding` | Implements the ticket, and solves what a review or a person wants changed |
 | `Stages:Review` | Reads the change and judges it by the same rules. A later round looks only at what is new |

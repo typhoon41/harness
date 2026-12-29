@@ -16,7 +16,7 @@ internal sealed class LogFilesFixture
 
         (await harness.LogLines("decisions")).ShouldEqual(
         [
-            "AB#7 stage=Estimation round=1 agent= | harness: take the ticket | instead of: none | because: It carries the flag, and no run is working on it.",
+            "AB#7 stage=Estimation round=1 agent= | harness: take the ticket | instead of: none | because: It is the most urgent one, and nothing is in progress that it could conflict with.",
             "AB#7 stage=Estimation round=1 agent= | sonnet: haiku does Coding | instead of: sonnet, opus, fable | because: One button needs no more.",
             "AB#7 stage=Estimation round=1 agent= | harness: opus does Review | instead of: sonnet, haiku | because: sonnet named nobody, so the first agent of the stage does it.",
             "AB#7 stage=Estimation round=1 agent= | sonnet: the ticket is ready, complexity 2 of 10 | instead of: none | because: Clear. One button. Likely paths: src/button.ts",

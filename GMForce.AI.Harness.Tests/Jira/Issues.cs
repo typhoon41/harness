@@ -30,6 +30,7 @@ internal static class Issues
         {
             summary = "Add a button",
             status = new { name = status },
+            priority = new { id = "2", name = "High" },
             labels,
             description = new { type = "doc" },
             customfield_1 = "It is blue.",

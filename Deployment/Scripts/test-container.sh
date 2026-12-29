@@ -77,6 +77,7 @@ logged() {
 sleep 5
 for query in 'Kind:=Prompt RunId:*' 'Kind:=ToolCall _msg:"git commit"' 'Kind:=ToolResult' 'Kind:=ToolError' 'Kind:=result _msg:total_cost_usd' 'Command:git' \
     'Log:=Decisions Stage:=Estimation Choice:="quick does Coding"' 'Log:=Coding _msg:"loaded these skills"' \
+    'Log:=Decisions Stage:=Pickup Choice:="leave the ticket for later"' 'Log:=Pickup _msg:"compares the tickets"' \
     'Log:=Decisions Stage:=Review Decider:=owner Choice:="wants changes"' 'Log:=Review _msg:"The greeting is too quiet"'; do
     if [[ -z "$(logged "$query")" ]]; then
         echo "The log store has no entry for: $query" >&2
@@ -87,13 +88,18 @@ if [[ -n "$(logged "~\"$secrets\"")" ]]; then
     echo "The log store contains a secret." >&2
     exit 1
 fi
-# The files for reading: one with the decisions and one per stage, each entry with its ticket and run.
-for log in decisions estimation coding publishing review handover; do
-    if ! compose exec -T --user harness harness sh -c "grep --quiet --extended-regexp '[A-Z]+[#-][0-9]+ run=[0-9a-f-]{36} stage=' /data/harness/logs/$log-*.log"; then
-        echo "The log file of '$log' is missing or has no labels." >&2
+# The files for reading: one with the decisions and one per stage, each entry with its ticket and run. A ticket that is
+# still being chosen has no run.
+labelled() {
+    if ! compose exec -T --user harness harness sh -c "grep --quiet --extended-regexp '$2' /data/harness/logs/$1-*.log"; then
+        echo "The log file of '$1' is missing or has no labels." >&2
         exit 1
     fi
+}
+for log in decisions estimation coding publishing review handover; do
+    labelled "$log" '[A-Z]+[#-][0-9]+ run=[0-9a-f-]{36} stage='
 done
+labelled pickup 'stage=Pickup'
 # Generated code reaches the store over the network, so it must not be able to read or write there.
 for path in select/logsql/query?query=* insert/jsonline; do
     answer="$(compose exec -T --user agent harness sh -c "curl --silent --output /dev/null --write-out '%{http_code}' 'http://logs:9428/$path'")"

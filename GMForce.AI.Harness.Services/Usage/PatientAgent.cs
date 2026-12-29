@@ -11,19 +11,25 @@ public class PatientAgent(AgentClients agents, IAllowance allowance, ITemplateLi
 
     public async Task<AgentAnswer> Ask(AgentRequest request, CancellationToken cancellationToken)
     {
-        using var scope = AgentScope(logger, request.Profile.Name);
         var attempt = request;
         while (true)
         {
             await allowance.WaitUntilOpen(cancellationToken);
-            var outcome = await agents.Run(attempt, cancellationToken);
-            if (await outcome.Settle(allowance, cancellationToken) is { } answer)
+            if (await TryAsk(attempt, cancellationToken) is { } answer)
             {
                 return answer;
             }
 
             attempt = Continued(request);
         }
+    }
+
+    /// <summary>Does not wait. Returns null when the allowance runs out, which holds every other agent back as well.</summary>
+    public async Task<AgentAnswer?> TryAsk(AgentRequest request, CancellationToken cancellationToken)
+    {
+        using var scope = AgentScope(logger, request.Profile.Name);
+        var outcome = await agents.Run(request, cancellationToken);
+        return await outcome.Settle(allowance, cancellationToken);
     }
 
     private AgentRequest Continued(AgentRequest request) => request with

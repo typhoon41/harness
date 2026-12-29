@@ -44,7 +44,8 @@ public class JiraTicketSource(JiraClient client, IssueComments comments, JiraSet
 
     private async Task<IReadOnlyList<string>> Search(CancellationToken cancellationToken)
     {
-        var query = $"project = {Quoted(settings.Project)} AND labels = {Quoted(tickets.ReadyLabel)} ORDER BY created ASC";
+        // Only Jira knows the order of its priorities. The most urgent one counts as the highest.
+        var query = $"project = {Quoted(settings.Project)} AND labels = {Quoted(tickets.ReadyLabel)} ORDER BY priority DESC, created ASC";
         List<string> result = [];
         var next = "";
         while (next is not null)
@@ -61,7 +62,7 @@ public class JiraTicketSource(JiraClient client, IssueComments comments, JiraSet
 
     private async Task<Issue?> Read(string key, CancellationToken cancellationToken)
     {
-        string[] fields = ["summary", "status", "labels", .. settings.TextFields];
+        string[] fields = ["summary", "status", "labels", "priority", .. settings.TextFields];
         var address = $"issue/{Uri.EscapeDataString(key)}?fields={Uri.EscapeDataString(string.Join(',', fields))}&expand=renderedFields,names";
         return await client.Get(address, cancellationToken) is { } content ? new Issue(content, settings, tickets) : null;
     }

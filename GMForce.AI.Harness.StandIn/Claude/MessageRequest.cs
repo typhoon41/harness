@@ -7,7 +7,8 @@ namespace GMForce.AI.Harness.StandIn.Claude;
 /// <summary>A request to Claude's messages API, read for the assignment it belongs to and how far that one has come.</summary>
 internal sealed partial class MessageRequest
 {
-    private const string TicketMarker = "<ticket>";
+    // The start of the tag around a ticket and of the one around several.
+    private const string TicketMarker = "<ticket";
     private readonly JsonObject[] _messages;
     private readonly int _start;
     private readonly string _prompt;
@@ -20,6 +21,7 @@ internal sealed partial class MessageRequest
         _prompt = _start < 0 ? "" : TextOf(_messages[_start]);
         Rehearsal = body["tools"] is null ? null : Rehearsal.All.FirstOrDefault(rehearsal => _prompt.Contains($"# {rehearsal.Title}\n", StringComparison.Ordinal));
         Assignment = Assignment.In(_prompt);
+        Selection = body["tools"] is null ? null : Scenario.Selection.AnswerTo(_prompt);
     }
 
     public string Model { get; }
@@ -27,6 +29,9 @@ internal sealed partial class MessageRequest
     public Rehearsal? Rehearsal { get; }
 
     public Assignment? Assignment { get; }
+
+    /// <summary>The answer to the question which ticket is next. Null for any other request.</summary>
+    public JsonObject? Selection { get; }
 
     public int Step => _messages.Skip(_start + 1).Count(message => IsFrom(message, "assistant"));
 

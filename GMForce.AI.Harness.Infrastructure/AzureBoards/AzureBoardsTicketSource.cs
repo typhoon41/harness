@@ -1,4 +1,5 @@
-﻿using GMForce.AI.Harness.Domain.Contracts;
+﻿using System.Globalization;
+using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Tickets;
 
@@ -31,7 +32,7 @@ public class AzureBoardsTicketSource(
                 result.Add(ticket);
             }
         }
-        return result;
+        return [.. result.OrderBy(Urgency)];
     }
 
     public async Task<Ticket?> Find(string ticketId, CancellationToken cancellationToken) =>
@@ -56,6 +57,10 @@ public class AzureBoardsTicketSource(
         }
         throw new InvalidOperationException($"The flag could not be removed from ticket {ticketId}, because it keeps changing.");
     }
+
+    /// <summary>1 is the most urgent. A query would put the work items without a priority before it.</summary>
+    private static int Urgency(Ticket ticket) =>
+        int.TryParse(ticket.Priority, CultureInfo.InvariantCulture, out var priority) ? priority : int.MaxValue;
 
     private async Task<bool> Untag(WorkItem item, CancellationToken cancellationToken) =>
         await client.Patch($"workitems/{item.Id}?{Version}", new object[]

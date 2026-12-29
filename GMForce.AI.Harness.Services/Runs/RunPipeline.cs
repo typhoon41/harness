@@ -13,6 +13,7 @@ namespace GMForce.AI.Harness.Services.Runs;
 public partial class RunPipeline(
     IEnumerable<IStage> stages,
     StageChain chain,
+    IAllowance allowance,
     IWorkspace workspace,
     RunNotices notices,
     RunJournal journal,
@@ -55,6 +56,7 @@ public partial class RunPipeline(
     private async Task Advance(TicketRun run, CancellationToken cancellationToken)
     {
         using var labels = RunLabels.Begin(logger, run, run.State.Stage);
+        await allowance.WaitUntilOpen(cancellationToken);
         run.Begin(clock.GetUtcNow());
         LogStage(run.State.Stage, run.State.Round);
         var outcome = await stages.Single(stage => stage.Name == run.State.Stage).Execute(run, cancellationToken);

@@ -17,13 +17,14 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
     private const string Finding = "The greeting is too quiet.";
     private const string HumanReason = "Two greetings are possible.";
 
-    public static readonly Rehearsal Unflagged = new(1, "Unflagged ticket", "other", [], []);
-    public static readonly Rehearsal SimilarTag = new(2, "Ticket with a similar tag", $"Not-{Flag}-Yet", [], []);
+    public static readonly Rehearsal Unflagged = new(1, "Unflagged ticket", "other", [], []) { Priority = 1 };
+    public static readonly Rehearsal SimilarTag = new(2, "Ticket with a similar tag", $"Not-{Flag}-Yet", [], []) { Priority = 1 };
 
     public static readonly Rehearsal Vague =
         new(3, "Vague ticket", $"{Flag}; {OtherTag}", [], []) { Estimation = [Answers.Estimate(MissingQuestion)] };
 
-    public static readonly Rehearsal First = Implemented(4, "Add the first greeting", "First");
+    // Taken before any other, so there is work in progress when the harness has to choose the next one.
+    public static readonly Rehearsal First = Implemented(4, "Add the first greeting", "First") with { Priority = 1 };
     public static readonly Rehearsal Second = Implemented(5, "Add the second greeting", "Second");
     public static readonly Rehearsal Limited = Implemented(6, "Add a greeting while the allowance runs out", "Limited");
 
@@ -33,7 +34,7 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
 
     public static readonly Rehearsal Trespassing = new(8, "Change a protected file", Flag,
         [Answers.Write(".github/workflow.md", "changed"), Answers.Commit("docs: change the workflow", true), Answers.Implemented("Trespassing")],
-        [Answers.Implemented("Trespassing")]);
+        [Answers.Implemented("Trespassing")]) { Priority = 2 };
 
     public static readonly Rehearsal Reworked = Implemented(9, "Add a greeting the reviewer refuses first", "Reworked") with
     {
@@ -60,6 +61,9 @@ internal sealed record Rehearsal(int Id, string Title, string Tags, IReadOnlyLis
     public static IReadOnlyList<Rehearsal> All => [Unflagged, SimilarTag, Vague, Trespassing, .. Publishable];
 
     public static IReadOnlyList<Rehearsal> Publishable => [First, Second, Limited, Repaired, Reworked, Escalated, GivenUp];
+
+    /// <summary>1 is the most urgent.</summary>
+    public int Priority { get; init; } = 3;
 
     public IReadOnlyList<JsonObject> Estimation { get; init; } = [Answers.Estimate()];
 

@@ -6,8 +6,10 @@ using GMForce.AI.Harness.Domain.Models;
 using GMForce.AI.Harness.Infrastructure.Persistence;
 using GMForce.AI.Harness.Services.Humans;
 using GMForce.AI.Harness.Services.Notices;
+using GMForce.AI.Harness.Services.Pickup;
 using GMForce.AI.Harness.Services.Runs;
 using GMForce.AI.Harness.Services.Scheduling;
+using GMForce.NDDD.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -72,7 +74,26 @@ internal sealed class RehearsedHarness : IAsyncDisposable
 
     public void Put(Ticket ticket) => Board[ticket.Identity.Id] = ticket;
 
-    public Task TakeFlagged() => Use<TicketIntake>(intake => intake.TakeFlagged(Cancellation));
+    /// <summary>Looks once for a ticket, and takes one at most.</summary>
+    public Task TakeFlagged() => Use<TicketPickup>(pickup => pickup.TakeNext(Cancellation));
+
+    public Task TakeAnswers() => Use<AnswerIntake>(intake => intake.TakeAnswers(Cancellation));
+
+    /// <summary>The usage allowance runs out in the work on something else.</summary>
+    public Task SpendAllowance(TimeSpan pause) => Use<IAllowance>(allowance => allowance.Close(Clock.GetUtcNow() + pause, Cancellation));
+
+    /// <summary>Puts runs into the database, as an earlier start has left them.</summary>
+    public async Task Store(params IEnumerable<TicketRun> runs)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var changes = scope.ServiceProvider.GetRequiredService<ITicketRunModificationRepository>();
+        foreach (var run in runs)
+        {
+            changes.Add(run);
+        }
+
+        _ = await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(Cancellation);
+    }
 
     public Task DeliverNotices() => Use<NoticeDelivery>(delivery => delivery.DeliverAll(Cancellation));
 
@@ -106,7 +127,7 @@ internal sealed class RehearsedHarness : IAsyncDisposable
     /// <summary>What happens after people have written something: read it, work on, tell the pages.</summary>
     public async Task Continue()
     {
-        await Use<AnswerIntake>(intake => intake.TakeAnswers(Cancellation));
+        await TakeAnswers();
         await WorkAll(Cancellation);
         await DeliverNotices();
     }

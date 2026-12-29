@@ -49,7 +49,7 @@ internal sealed class Conversations(TimeProvider clock)
     {
         if (request is not { Rehearsal: { } rehearsal, Assignment: { } assignment })
         {
-            return Answers.Text("done");
+            return request.Selection ?? Answers.Text("done");
         }
 
         if (assignment.IsCoding)

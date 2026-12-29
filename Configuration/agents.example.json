@@ -34,6 +34,13 @@
     }
   },
   "Stages": {
+    "Pickup": {
+      "Agents": [ "haiku" ],
+      "Tools": [
+        "Read(./**)",
+        "Bash(git log *)"
+      ]
+    },
     "Estimation": {
       "Agents": [ "sonnet" ],
       "Tools": [

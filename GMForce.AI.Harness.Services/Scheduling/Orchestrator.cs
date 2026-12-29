@@ -2,6 +2,7 @@
 using GMForce.AI.Harness.Domain.Contracts;
 using GMForce.AI.Harness.Services.Humans;
 using GMForce.AI.Harness.Services.Notices;
+using GMForce.AI.Harness.Services.Pickup;
 using GMForce.AI.Harness.Services.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -53,7 +54,9 @@ public partial class Orchestrator(
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<NoticeDelivery>().DeliverAll(cancellationToken);
             await scope.ServiceProvider.GetRequiredService<AnswerIntake>().TakeAnswers(cancellationToken);
-            await scope.ServiceProvider.GetRequiredService<TicketIntake>().TakeFlagged(cancellationToken);
+            // Looking for a ticket can take a while, so whatever a person has released starts before it.
+            await scheduler.Fill(cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<TicketPickup>().TakeNext(cancellationToken);
             condition.Succeed(clock.GetUtcNow());
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)

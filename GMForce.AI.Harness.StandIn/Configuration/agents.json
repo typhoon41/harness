@@ -10,6 +10,10 @@
     "owner": { "GitHub": "the-owner", "Tracker": "the-owner" }
   },
   "Stages": {
+    "Pickup": {
+      "Agents": [ "quick" ],
+      "Tools": [ "Read(./**)", "Bash(git log *)" ]
+    },
     "Estimation": {
       "Agents": [ "estimator" ],
       "Tools": [ "Read(./**)", "Bash(git log *)" ]

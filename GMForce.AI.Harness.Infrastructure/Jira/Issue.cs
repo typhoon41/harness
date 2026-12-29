@@ -18,7 +18,10 @@ public class Issue(JsonElement content, JiraSettings settings, TicketSettings ti
     [
         .. settings.TextFields.Select(field => new TicketSection(NameOf(field), LongTextOf(field))).Where(section => section.Text.Length > 0),
         .. comments.Sections()
-    ]);
+    ])
+    {
+        Priority = TextOf("priority")
+    };
 
     private TicketIdentity Identity() => new(Key, settings.ReferencePattern.Replace("{id}", Key, StringComparison.Ordinal), TextOf("summary"),
         new Uri($"{settings.Url?.AbsoluteUri.TrimEnd('/')}/browse/{Key}"))

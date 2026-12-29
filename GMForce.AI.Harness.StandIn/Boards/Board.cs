@@ -8,7 +8,7 @@ internal sealed class Board(IConfiguration configuration, TimeProvider clock)
     public const string JiraProject = "PLAY";
     private const string Jira = "Jira";
     private readonly ConcurrentDictionary<int, PlayedWorkItem> _items = new(Rehearsal.All.ToDictionary(
-        rehearsal => rehearsal.Id, rehearsal => new PlayedWorkItem(rehearsal.Id, rehearsal.Title, rehearsal.Tags, 1, [])));
+        rehearsal => rehearsal.Id, rehearsal => new PlayedWorkItem(rehearsal.Id, rehearsal.Title, rehearsal.Tags, rehearsal.Priority, 1, [])));
 
     private bool IsJira => configuration["TicketSource"] == Jira;
 
